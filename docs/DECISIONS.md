@@ -51,7 +51,11 @@ Checked and fine:
 - the door-guard controls;
 - colony slots, rename, export and import.
 
-11 new tests (`tests/sweep84.test.js`) fail on build 84 and pass now. The desktop guard checks build 84 against this build (below). No balance numbers changed.
+11 new tests (`tests/sweep84.test.js`) fail on build 84 and pass now. No balance numbers changed.
+
+**The desktop guard against build 84:**
+- **First run:** it caught one of my fixes. The check that skips a dock hidden by a phone sheet used `offsetParent`, which is always null for a fixed-position bar. So on desktop the camera stopped allowing for the dock. The check now uses the bar's client rects, and only on phones. That also keeps the old framing behind the title, where build 84 counts the hidden dock as 30% of the screen.
+- **Since then:** every one of the 14 screens has matched build 84 exactly in at least one run. Each run has one screen off by timing, a different one each time: a tip card arriving on cue, or a glow frame on Evolution. That's noise between runs, not a change.
 
 ## Nov 9: the phone layer, first test (phone test 1)
 

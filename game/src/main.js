@@ -259,7 +259,7 @@ const hudTop = document.getElementById('top');
 const bars = [document.getElementById('bar'), document.getElementById('barn')];
 function measureHud() {
   const top = hudTop.getBoundingClientRect().bottom;
-  const bar = bars.find((b) => !b.classList.contains('hidden') && b.offsetParent !== null); // (bug sweep: not one a phone sheet hides)
+  const bar = bars.find((b) => !b.classList.contains('hidden') && (!app.phone || b.getClientRects().length > 0)); // (bug sweep: on phones, not one a sheet hides; the desktop keeps its framing, title included)
   const bottom = bar ? cssH - bar.getBoundingClientRect().top : 0;
   app.insets = { top: Math.min(top, cssH * 0.4), bottom: Math.min(bottom, cssH * 0.3), h: cssH };
 }
