@@ -289,6 +289,13 @@ const SOUNDS = {
   hitTick: { cool: 0.09, cap: 3, vol: 0.5, fn: (s, o, t) => { s.puff(o, t, 0.012, 4200, 0.18, 'highpass'); s.blip(o, t, 1500 + Math.random() * 500, 0.015, 0.08, 'square'); return 0.04; } },
   plip: { cool: 0.12, cap: 3, vol: 0.6, fn: (s, o, t) => { s.chirp(o, t, 900, 1700, 0.035, 0.16); s.puff(o, t, 0.05, 1200, 0.1); return 0.08; } },
   spiderLunge: { cool: 1, fn: (s, o, t) => { s.puff(o, t, 0.25, 2500, 0.3, 'bandpass', 1200, 0.03); s.thump(o, t + 0.05, 130, 60, 0.12, 0.35); return 0.3; } },
+  // The house (docs/HOUSE.md, src/house/): people heard from the floor.
+  houseStep: { cool: 0.12, cap: 3, always: true, fn: (s, o, t, k = 1) => { s.thump(o, t, 72, 30, 0.34, 0.95 * k); s.puff(o, t, 0.12, 420, 0.4 * k, 'lowpass', 120); s.puff(o, t + 0.05, 0.05, 1800, 0.06 * k, 'bandpass'); return 0.45; } },
+  farStep: { cool: 0.2, always: true, fn: (s, o, t, k = 0.5) => { s.thump(o, t, 58, 32, 0.26, 0.75 * k); s.puff(o, t + 0.01, 0.1, 200, 0.4 * k, 'lowpass', 90); return 0.35; } },
+  lightClick: { cool: 0.4, always: true, fn: (s, o, t) => { s.puff(o, t, 0.02, 3200, 0.6, 'bandpass'); s.thump(o, t, 240, 120, 0.05, 0.4); for (const k of [0.09, 0.2, 0.36]) s.blip(o, t + k, 118, 0.05, 0.1, 'sawtooth'); return 0.5; } },
+  mutter: { cool: 1.2, always: true, fn: (s, o, t, who) => { const f = who === 'professor' ? 105 : 190, n = 5 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) { const p = f * (0.9 + Math.random() * 0.35); s.chirp(o, t + i * 0.13, p, p * (0.86 + Math.random() * 0.2), 0.11, 0.2, 'triangle'); s.puff(o, t + i * 0.13, 0.09, f * 4 * (0.7 + Math.random() * 0.8), 0.1, 'bandpass'); } return n * 0.13 + 0.2; } },
+  spongeRub: { cool: 0.13, cap: 3, fn: (s, o, t) => { s.puff(o, t, 0.13, 900, 0.3, 'bandpass', 1700, 0.03); s.chirp(o, t + 0.02, 900, 1300, 0.06, 0.03); return 0.16; } },
+  skitter: { cool: 0.5, fn: (s, o, t) => { for (let i = 0; i < 16; i++) s.puff(o, t + i * 0.022 + Math.random() * 0.02, 0.012, 3500 + Math.random() * 2500, 0.16, 'highpass'); return 0.5; } },
   spiderEat: { cool: 1.5, fn: (s, o, t) => { for (let i = 0; i < 5; i++) s.grain(o, t + i * 0.45, 3, 0.02, 900, 0.16, 'lowpass'); return 2.4; } },
 };
 
@@ -344,6 +351,12 @@ const LOOPS = {
     a.type = 'sine'; a.frequency.value = 58; b.type = 'sine'; b.frequency.value = 87.5; g.gain.value = 0.1; a.connect(g); b.connect(g); g.connect(o); a.start(); b.start();
     const scratch = setInterval(() => { if (s.ready && Math.random() < 0.4) s.grain(o, c.currentTime + Math.random(), 4, 0.03, 1800, 0.06, 'bandpass'); }, 2500);
     return () => { clearInterval(scratch); a.stop(); b.stop(); };
+  },
+  // The house at night: the fridge's hum, and the kitchen clock.
+  fridge: (s, o) => {
+    const c = s.ctx, a = c.createOscillator(), b = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); a.type = 'sawtooth'; a.frequency.value = 50; b.type = 'sine'; b.frequency.value = 100.6; f.type = 'lowpass'; f.frequency.value = 210; g.gain.value = 0.13; a.connect(f); b.connect(f); f.connect(g).connect(o); a.start(); b.start();
+    let n = 0; const tick = setInterval(() => { if (s.ready) s.puff(o, c.currentTime + 0.02, 0.012, n++ % 2 ? 2300 : 2900, 0.1, 'bandpass'); }, 1000);
+    return () => { clearInterval(tick); a.stop(); b.stop(); };
   },
   // Region flavour: crickets in the grass, drips in the wet ground.
   crickets: (s, o) => {

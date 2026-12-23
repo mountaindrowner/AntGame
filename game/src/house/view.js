@@ -1,0 +1,156 @@
+// Draws the kitchen from the house sim every frame (tile units: sim x → x, sim y → z). See docs/HOUSE.md, H1.
+import * as THREE from 'three';
+import { psx, psxBasic } from '../render/ps1/materials.js';
+import { canvasTexture } from '../render/ps1/textures.js';
+import { Crowd } from '../render/models/crowd.js';
+import { antGeometry, FOOT, WALK_FRAMES } from '../render/models/creatures.js';
+import { CAMERA, fitWide } from '../config.js';
+import { disposeTree } from '../render/dispose.js';
+import { buildKitchen, drawClock } from './kitchen.js';
+import { makeFeet, makeHand } from './people.js';
+import { CELLAR, DOOR, H, HOME, LAIR, PIECES, W } from './map.js';
+import { K, visAt, you } from './sim.js';
+
+const ACROSS = 16.5, PITCH = CAMERA.surfacePitch, ANT = 1.7 / 16;
+const UP = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), c0 = new THREE.Color(), c1 = new THREE.Color();
+const lerp = (a, b, k) => a + (b - a) * k;
+// Light by time of day: sky, ground, sun colour, strengths; `lamp` is the ceiling light on top.
+const LIGHT = {
+  night: { sky: '#6f86d8', gnd: '#1a1e34', h: 0.85, sun: '#a8bcff', s: 0.5, bg: '#05070f' }, morning: { sky: '#ffe8c8', gnd: '#6a5a48', h: 1.5, sun: '#ffd8a0', s: 1.1, bg: '#1c1610' },
+  day: { sky: '#f4f4ea', gnd: '#7a7060', h: 1.9, sun: '#fff4da', s: 1.3, bg: '#221c16' }, evening: { sky: '#e8a878', gnd: '#4a3438', h: 1.05, sun: '#ff9a5a', s: 0.8, bg: '#140c0c' },
+};
+const LAMP = { sky: '#fff2d0', gnd: '#8a7a60', h: 2.1, sun: '#fff0c8', s: 1.35, bg: '#1e1812' };
+
+export class HouseView {
+  constructor() {
+    const sc = (this.scene = new THREE.Scene()); sc.background = new THREE.Color('#05070f');
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 400);
+    this.kit = buildKitchen(); sc.add(this.kit.group);
+    this.hemi = new THREE.HemisphereLight('#6f86d8', '#1a1e34', 0.8); this.sun = new THREE.DirectionalLight('#a8bcff', 0.5); this.sun.position.set(60, 90, 40); this.sun.target.position.set(40, 0, 50); sc.add(this.hemi, this.sun, this.sun.target);
+    const pt = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.2); l.position.set(x, y, z); sc.add(l); return l; };
+    this.pt = { fridge: pt('#ffdf9a', 26, 44, 130, 4, 35), cellar: pt('#5aff6a', 0, 40, CELLAR.x, 4, 9), lair: pt('#4aff5a', 0, 26, LAIR.x + 5, 3, LAIR.y + 1), you: pt('#ffdca0', 6, 15, 0, 5, 0), hall: pt('#ffd890', 0, 50, W - 6, 8, 55) };
+    // Where it's safe, in blue; its rim lights up when someone's coming.
+    this.shade = new THREE.MeshBasicMaterial({ color: '#060a1c', transparent: true, opacity: 0.4, depthWrite: false });
+    this.rim = new THREE.MeshBasicMaterial({ color: '#58e8d8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+    const flat = (w, d, m, x, z, y) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); q.position.set(x, y, z); q.renderOrder = 2; sc.add(q); return q; };
+    this.dimShade = new THREE.MeshBasicMaterial({ color: '#060a1c', transparent: true, opacity: 0.2, depthWrite: false });
+    for (const p of PIECES) { for (const r of p.dim || []) flat(r.x1 - r.x0, r.y1 - r.y0, this.dimShade, (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, 0.06);
+      for (const r of p.shade || []) { const w = r.x1 - r.x0, d = r.y1 - r.y0, cx = (r.x0 + r.x1) / 2, cz = (r.y0 + r.y1) / 2, b = 0.5; flat(w, d, this.shade, cx, cz, 0.06); flat(w, b, this.rim, cx, r.y1, 0.1); if (r.y0 > 4) flat(w, b, this.rim, cx, r.y0, 0.1); flat(b, d, this.rim, r.x0, cz, 0.1); flat(b, d, this.rim, r.x1, cz, 0.1); } }
+    this.dyn = new THREE.Group(); sc.add(this.dyn);
+    this.crowd = new Crowd(this.dyn, psx({ vertexColors: true }));
+    this.marks = new Crowd(this.dyn, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false }));
+    this.stuff = new Crowd(this.dyn, psx({}));
+    this.dust = new Crowd(this.dyn, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false }));
+    this.geo = { disc: new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), ring: new THREE.RingGeometry(0.78, 1, 22).rotateX(-Math.PI / 2), puff: new THREE.IcosahedronGeometry(1, 1), cereal: new THREE.TorusGeometry(1.7, 0.72, 7, 14).rotateX(Math.PI / 2), kibble: new THREE.CylinderGeometry(1, 1.05, 1.2, 9), sugar: new THREE.BoxGeometry(0.62, 0.62, 0.62), pea: new THREE.SphereGeometry(1.5, 12, 9), toast: new THREE.DodecahedronGeometry(1.35, 0), pasta: new THREE.TorusGeometry(2, 0.65, 7, 10, Math.PI * 1.1).rotateX(Math.PI / 2), bit: new THREE.DodecahedronGeometry(0.36, 0), egg: new THREE.SphereGeometry(0.42, 8, 6).scale(1.5, 1, 1), chevron: new THREE.ConeGeometry(0.8, 1.6, 4).rotateX(Math.PI) };
+    this.people = {}; for (const w of ['slippers', 'professor']) { this.people[w] = makeFeet(w); for (const f of this.people[w]) { f.visible = false; sc.add(f); } }
+    this.hand = makeHand(); this.hand.visible = false; sc.add(this.hand);
+    const soft = canvasTexture(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 4, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.65, 'rgba(0,0,0,0.75)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, { wrap: false });
+    this.shadows = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: soft, transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = 4; m.position.y = 0.14; sc.add(m); return m; });
+    this.target_ = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: 0.9, depthWrite: false })); this.target_.renderOrder = 5; sc.add(this.target_);
+    this.matriarch = matriarch(); sc.add(this.matriarch.group);
+    this.target = new THREE.Vector3(DOOR.x, 0, DOOR.y - 8); this.zoom = 1; this.shake = 0; this.puffs = []; this.lamp = 0; this.fridgeK = 0; this.cur = null; this.t = 0; this.ray = new THREE.Raycaster(); this.minute = '';
+  }
+  dispose() { disposeTree(this.scene); }
+
+  puff(x, y, n, r, c = '#cfc6b0') { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 4 + Math.random() * 8; this.puffs.push({ x: x + Math.cos(a) * r, z: y + Math.sin(a) * r * 0.6, vx: Math.cos(a) * v, vz: Math.sin(a) * v, t: 0, d: 0.5 + Math.random() * 0.5, s: 0.7 + Math.random() * 0.9, c }); } if (this.puffs.length > 120) this.puffs.splice(0, 40); }
+
+  update(s, dt, aspect, insets) {
+    this.t += dt; const t = this.t, a = you(s), v = s.visit, K2 = this.kit;
+    // ---- light ----
+    const ph = LIGHT[s.phase] ? s.phase : 'night', len = K[ph] || 200, next = { night: 'morning', morning: 'day', day: 'evening', evening: 'night' }[ph], u = LIGHT[s.phase] ? Math.max(0, Math.min(1, (s.phaseT - len + 22) / 22)) : 0;
+    const L = LIGHT[ph], N = LIGHT[next]; let want = s.light ? 1 : 0;
+    if (s.light && v && v.st === 'in' && v.t < 0.5) want = v.t < 0.09 ? 0.7 : v.t < 0.2 ? 0.1 : v.t < 0.28 ? 0.8 : v.t < 0.36 ? 0.3 : 1; // the tube flickers on
+    this.lamp = s.light ? want : Math.max(0, this.lamp - dt * 5); const k = this.lamp;
+    const mix = (out, key) => out.copy(c0.set(L[key]).lerp(c1.set(N[key]), u)).lerp(c1.set(LAMP[key]), k), num = (key) => lerp(lerp(L[key], N[key], u), Math.max(LAMP[key], L[key]), k);
+    mix(this.hemi.color, 'sky'); mix(this.hemi.groundColor, 'gnd'); mix(this.sun.color, 'sun'); mix(this.scene.background, 'bg'); this.hemi.intensity = num('h'); this.sun.intensity = num('s');
+    const dark = (ph === 'night' ? 1 - u : next === 'night' ? u : 0) * (1 - k);
+    this.dark = dark;
+    this.fridgeK = lerp(this.fridgeK, v && v.busy === 'fridge' && v.wait > 0 ? 3 : 1, Math.min(1, dt * 6));
+    this.pt.fridge.intensity = 26 * (0.25 + 0.75 * dark) * this.fridgeK; K2.strips.fridge.material.opacity = Math.min(1, 0.55 * dark * this.fridgeK + (this.fridgeK - 1) * 0.3);
+    this.pt.cellar.intensity = (18 + 5 * Math.sin(t * 1.7)) * dark; K2.strips.cellar.material.opacity = (0.5 + 0.1 * Math.sin(t * 1.7)) * dark; K2.strips.oven.material.opacity = 0.35 * dark; K2.strips.moon.material.opacity = 0.2 * dark;
+    const lair = s.nightN >= 2 && s.phase === 'night' ? 1 : 0.35; this.pt.lair.intensity = 30 * lair * (0.8 + 0.2 * Math.sin(t * 2.2));
+    const inD = a && a.state !== 'dead' ? a : null; this.pt.you.intensity = inD ? 4 + 10 * dark : 0; if (inD) this.pt.you.position.set(inD.x, 4.5, inD.y + 1);
+    // Footsteps: light under the hall door, or the basement's green brightening.
+    const com = v && v.st === 'coming' ? Math.min(1, v.t / v.warn) : 0, hall = v && v.from.x > 165 && v.from.y > 30; const lit = com > 0 ? 0.35 + 0.65 * com * (0.8 + 0.2 * Math.sin(t * 9)) : 0;
+    K2.strips.hall.material.opacity = hall ? lit : 0; this.pt.hall.intensity = hall ? lit * 60 : 0; if (com && !hall) { K2.strips.cellar.material.opacity = 0.6 + 0.4 * lit; this.pt.cellar.intensity = 30 + 50 * lit; }
+    // The back door: light under it until the draught stopper goes down.
+    const shut = s.phase === 'enter' ? Math.max(0, Math.min(1, (s.phaseT - 4.7) / 0.7)) : 1; K2.strips.back.material.opacity = 0.8 * (1 - shut); K2.stopper.visible = shut > 0; K2.stopper.position.x = DOOR.x + 42 * (1 - shut) ** 2;
+    { const m = clockText(s); if (m !== this.minute) { this.minute = m; drawClock(K2.clockT, m); } }
+    // ---- where's safe ----
+    const alarm = v ? 1 : s.scatter ? 0.7 : 0; this.rim.opacity = lerp(this.rim.opacity, alarm * (0.45 + 0.25 * Math.sin(t * 6)), Math.min(1, dt * 6)); this.shade.opacity = lerp(this.shade.opacity, 0.34 + 0.24 * k, 0.2); this.dimShade.opacity = 0.12 + 0.14 * k;
+    // ---- furniture fades while you're under or behind it ----
+    for (const q of Object.values(K2.lids)) { const r = q.r, high = q.kind === 'table' ? 34 : q.kind === 'chair' ? 34 : q.kind === 'towel' || q.kind === 'paper' ? 0.5 : 3, f = this.focus || a, wide = q.kind === 'table' || q.kind === 'chair' ? 9 : 4, hid = f && f.x > r.x0 - wide && f.x < r.x1 + wide && f.y < r.y1 + (q.kind === 'table' || q.kind === 'chair' ? 2 : 0) && f.y > r.y0 - high;
+      q.k = lerp(q.k, hid ? (q.kind === 'towel' || q.kind === 'paper' ? 0.42 : 0.13) : 1, Math.min(1, dt * 7)); for (const m of q.mats) { m.opacity = q.k; m.depthWrite = q.k > 0.9; } q.group.visible = q.k > 0.02; }
+
+    // ---- ants, food, trails ----
+    this.crowd.begin(); this.marks.begin(); this.stuff.begin(); this.dust.begin(); const fr = Math.floor(t * 14), see = v && v.st === 'in';
+    const put = (B, key, geo, x, y, z, sx, sy, sz, c, ry = 0) => { v3.set(x, y, z); q4.setFromAxisAngle(UP, ry); B.pushAtScale(key, geo, v3, q4, sx, sy, sz, c); };
+    for (const T of s.trails) for (let i = 0; i < T.pts.length; i++) { const p = T.pts[i]; put(this.marks, 'dot', this.geo.disc, p[0], 0.12, p[1], 0.3, 1, 0.3, p[2] ? (visAt(p[0], p[1]) === 0 ? '#4ac8b8' : '#9be86e') : '#8a2a22'); }
+    if (s.rec) for (const p of s.rec.pts) put(this.marks, 'dot', this.geo.disc, p[0], 0.12, p[1], 0.28, 1, 0.28, '#ffe28a');
+    const ant = (b) => {
+      const kd = b.kind === 'queen' ? 1.75 : b.kind === 'you' ? 1.12 : 1, sc = ANT * kd, ry = Math.atan2(-b.dy, b.dx);
+      if (b.state === 'dead') { put(this.crowd, 'd', antGeometry('worker', -1), b.x, 0.16, b.y, sc * 1.2, sc * 0.12, sc * 1.25, '#1a100c', ry + b.id); return; }
+      const f = b.moved ? (fr + b.id) % WALK_FRAMES : -1, vis = visAt(b.x, b.y);
+      put(this.crowd, 'w' + f, antGeometry('worker', f), b.x, FOOT * sc, b.y, sc, sc, sc, b.kind === 'you' ? '#ffb347' : b.kind === 'queen' ? '#c8603a' : b.state === 'lost' ? '#7a8494' : '#8a4a2c', ry);
+      put(this.marks, 'sh', this.geo.disc, b.x, 0.08, b.y, 0.62 * kd, 1, 0.4 * kd, '#0a0a10', ry);
+      if (b.carry) put(this.stuff, 'bit', this.geo.bit, b.x + b.dx * 0.75, 0.5, b.y + b.dy * 0.75, 1, 1, 1, FOODC[b.carry] || '#d8a24a', b.id);
+      if (see && vis > 0 && b.kind !== 'you') put(this.marks, 'seen', this.geo.ring, b.x, 0.13, b.y, 1, 1, 1, vis > 0.6 ? '#ff5a3a' : '#e8a03a');
+    };
+    for (const b of s.ants) if (b.state !== 'home') ant(b);
+    if (inD) { const vis = visAt(inD.x, inD.y), r = 1.25 + 0.08 * Math.sin(t * 5); put(this.marks, 'you', this.geo.ring, inD.x, 0.16, inD.y, r, 1, r, vis === 0 ? '#58e8d8' : see ? (Math.sin(t * 18) > 0 ? '#ff4a2a' : '#ffb04a') : '#ffd34d'); }
+    for (const f of s.foods) drawFood(this, put, f, s, t);
+    if (inD && !inD.carry && s.settled) for (const f of s.foods) if (Math.hypot(f.x - inD.x, f.y - inD.y) < K.reach + 1.4) put(this.stuff, 'chev', this.geo.chevron, f.x, 5 + Math.sin(t * 5) * 0.4, f.y, 1, 1, 1, '#ffd34d', t * 2);
+    if (!s.settled && s.phase === 'cross' || (a && a.carry)) put(this.stuff, 'chev', this.geo.chevron, HOME.x + 1, 8.5 + Math.sin(t * 5) * 0.5, HOME.y, 1.5, 1.5, 1.5, '#ffd34d', t * 2);
+    for (let i = 0; i < s.eggs.length; i++) put(this.stuff, 'egg', this.geo.egg, HOME.x - 0.8, 0.4, HOME.y - 1 + i * 0.55, 1, 1, 1, '#f4ead0', 0.4 + i);
+    for (const p of this.puffs) { p.t += dt; const w = p.t / p.d; put(this.dust, 'p', this.geo.puff, p.x + p.vx * w * 0.6, 0.4 + w * 1.6, p.z + p.vz * w * 0.6, p.s * (0.5 + w), p.s * (0.5 + w) * 0.6, p.s * (0.5 + w), p.c); } this.puffs = this.puffs.filter((p) => p.t < p.d);
+    this.crowd.end(); this.marks.end(); this.stuff.end(); this.dust.end();
+    this.target_.visible = s.tx != null; if (s.tx != null) { this.target_.position.set(s.tx, 0.18, s.ty); this.target_.scale.setScalar(0.75 + 0.15 * Math.sin(t * 9)); }
+
+    // ---- people ----
+    for (const [w, feet] of Object.entries(this.people)) feet.forEach((f, i) => { const on = v && v.st === 'in' && v.who === w && v.feet; f.visible = !!on; if (on) { const q = v.feet[i]; f.position.set(q.x, q.h, q.y); f.rotation.y = -q.yaw; f.rotation.z = v.swing && v.swing.k === i ? Math.sin(v.swing.u * Math.PI) * 0.2 : v.busy === 'sit' && v.wait > 0 && i ? Math.max(0, Math.sin(t * 5)) * 0.12 : 0; } });
+    const sh = (i, x, z, sx, sz, ry, o) => { const m = this.shadows[i]; m.position.x = x; m.position.z = z; m.scale.set(sx, 1, sz); m.rotation.y = ry; m.material.opacity = o; };
+    [0, 1].forEach((i) => { const q = v && v.st === 'in' && v.feet && v.feet[i], st = v && v.stomp && v.stomp.k === i ? v.stomp : null; if (!q) return sh(i, 0, 0, 1, 1, 0, 0);
+      if (st && st.st !== 'down') { const g = st.st === 'fall' ? 1 : Math.min(1, st.t / K.stompWarn); sh(i, st.x, st.y, lerp(7, K.footL * 1.35, g), lerp(3, K.footW * 1.5, g), -st.yaw, 0.35 + 0.5 * g); }
+      else if (v.swing && v.swing.k === i) sh(i, v.swing.tx, v.swing.ty, K.footL * 1.25, K.footW * 1.4, -v.swing.tyaw, 0.25 + 0.4 * v.swing.u); else sh(i, q.x, q.y, K.footL * 1.2, K.footW * 1.35, -q.yaw, 0.55); });
+    const h = v && v.hand; this.hand.visible = !!h; if (h) { const w = h.st === 'wipe' ? Math.sin(t * 22) * 0.9 : 0; this.hand.position.set(h.x + w, h.h, h.y); this.hand.rotation.y = -0.5 + w * 0.1; sh(2, h.x, h.y, 7.5, 6, 0, 0.6 * (1 - h.h / 26)); } else sh(2, 0, 0, 1, 1, 0, 0);
+    this.matriarch.pose(t, s.ending ? s.ending.t : -1, lair);
+
+    // ---- camera ----
+    let fx = inD ? inD.x : this.target.x, fz = inD ? inD.y : this.target.z, zoom = this.zoom; this.focus = null;
+    if (s.phase === 'enter') { fx = DOOR.x; fz = H - 9; zoom = 1.45 - 0.45 * Math.min(1, s.phaseT / 6); }
+    if (s.ending) { const e = Math.min(1, s.ending.t / 3); fx = lerp(fx, LAIR.x, e); fz = lerp(fz, LAIR.y + 3, e); zoom = lerp(zoom, 1.5, e); this.focus = { x: LAIR.x, y: LAIR.y }; }
+    const vf = this.camera.fov * Math.PI / 180, across = (aspect < 0.8 ? 20 : ACROSS) * fitWide(aspect) ** 0.9 / zoom, D = across / 2 / (Math.tan(vf / 2) * aspect), viewH = across / aspect / Math.sin(PITCH), shift = insets ? (insets.top - insets.bottom) / 2 / insets.h * viewH : 0;
+    fz -= shift; this.target.lerp(v3.set(fx, 0, fz), this.camInit ? 1 - Math.exp(-dt * (s.ending ? 2.5 : 9)) : 1); this.camInit = true;
+    const cam = this.camera; cam.aspect = aspect; cam.position.set(this.target.x, Math.sin(PITCH) * D, this.target.z + Math.cos(PITCH) * D); cam.lookAt(this.target); this.D = D;
+    if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 1.6); const z = this.shake * 1.1; cam.position.x += (Math.random() - 0.5) * z; cam.position.y += (Math.random() - 0.5) * z; }
+    cam.far = D * 3 + 90; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  }
+  pick(nx, ny) { this.ray.setFromCamera({ x: nx, y: ny }, this.camera); const r = this.ray.ray, k = -r.origin.y / r.direction.y; return k > 0 ? { x: r.origin.x + r.direction.x * k, y: r.origin.z + r.direction.z * k } : null; }
+  project(x, y, h = 0) { v3.set(x, h, y).project(this.camera); return { x: v3.x, y: v3.y, behind: v3.z > 1 }; }
+}
+
+export function clockText(s) { const len = K[s.phase] || 1, a = { night: [22.5, 30.5], morning: [30.5, 33], day: [33, 41.5], evening: [41.5, 46.5] }[s.phase] || [22.3, 22.4], h = a[0] + (a[1] - a[0]) * Math.min(1, s.phaseT / len), m = Math.floor(((h % 1) * 60) / 5) * 5; return `${((Math.floor(h) + 11) % 12) + 1}:${String(m).padStart(2, '0')}`; }
+
+const FOODC = { cereal: '#e0a040', kibble: '#9a6034', sugar: '#fffaf0', pea: '#7ac84a', toast: '#c88a48', pasta: '#f0dc98' };
+function drawFood(V, put, f, s, t) {
+  const c = FOODC[f.type], G = V.geo, k = 0.55 + 0.45 * Math.min(1, f.amt / f.max), fall = f.fellT != null ? Math.max(0, 1 - (s.t - f.fellT) / 0.5) : 0, y = fall * 24;
+  if (f.type === 'sugar') { for (let i = 0; i < f.amt; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.75; put(V.stuff, 'sugar', G.sugar, f.x + Math.cos(a) * r, 0.32 + y, f.y + Math.sin(a) * r, 1, 1, 1, i % 3 ? c : '#e8eef4', i); } }
+  else if (f.type === 'toast') { const n = Math.ceil(f.amt / 3); for (let i = 0; i < n; i++) put(V.stuff, 'toast', G.toast, f.x + Math.cos(i * 2.1) * (i ? 1.8 : 0), 0.8 + y, f.y + Math.sin(i * 2.1) * (i ? 1.5 : 0), i ? 0.6 : 1, i ? 0.5 : 0.75, i ? 0.6 : 0.9, i % 2 ? '#a86a30' : c, i * 1.7); }
+  else put(V.stuff, f.type, G[f.type], f.x, { cereal: 0.72, kibble: 0.6, pea: 1.5, pasta: 0.65 }[f.type] * k + y, f.y, k, k, k, c, f.id);
+  put(V.marks, 'fs', G.disc, f.x, 0.09, f.y, 2.1 * k, 1, 1.7 * k, '#14100c');
+}
+
+// The Roach Matriarch, waiting at the back of the fridge beside the leaking vial (H4's fight; here, only a look).
+function matriarch() {
+  const group = new THREE.Group(); group.position.set(LAIR.x - 3, 0, LAIR.y); const M = (c, e) => psx({ color: c, emissive: e || '#000000' }), add = (geo, m, x, y, z, p = group) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); p.add(q); return q; };
+  const body = new THREE.Group(); group.add(body); const shell = M('#4a2412', '#050804'), pale = M('#a8703a');
+  const ab = new THREE.SphereGeometry(1, 16, 10); ab.scale(6.6, 2.1, 3.7); add(ab, shell, -4, 2.6, 0, body); for (const z of [-1, 1]) { const w = new THREE.SphereGeometry(1, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2); w.scale(7, 1.1, 2.1); add(w, M('#6a3418'), -4.6, 3.9, z * 1.35, body).rotation.y = z * 0.09; }
+  const pro = new THREE.SphereGeometry(1, 14, 8); pro.scale(2.6, 1.7, 3.4); add(pro, pale, 2.2, 3.5, 0, body); const pd = new THREE.SphereGeometry(1, 12, 7); pd.scale(1.7, 0.9, 2.2); add(pd, shell, 2.3, 4.7, 0, body);
+  const head = new THREE.SphereGeometry(1, 12, 8); head.scale(1.3, 1.5, 1.7); add(head, M('#2e160c'), 4.7, 2.5, 0, body); const eyeM = psxBasic({ color: '#9aff7a' }), eyes = [-1, 1].map((z) => add(new THREE.SphereGeometry(0.42, 8, 6), eyeM, 5.5, 3.1, z * 1.05, body));
+  const rod = (pts, r, m, p) => add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q))), 10, r, 5), m, 0, 0, 0, p);
+  const feel = [-1, 1].map((z) => { const g = new THREE.Group(); g.position.set(5.4, 3.6, z * 0.7); body.add(g); rod([[0, 0, 0], [3, 2, z * 1.6], [7, 2.6, z * 3], [12, 1.2, z * 3.8]], 0.13, pale, g); return g; });
+  for (const z of [-1, 1]) for (const [x, r] of [[2.6, 2.4], [-1.5, -1.5], [-4.6, -5]]) rod([[x, 2.4, z * 2.6], [x + r * 0.5, 3.4, z * 5.2], [x + r, 0.1, z * 7.4]], 0.32, shell, body);
+  add(new THREE.CylinderGeometry(1.5, 1.5, 6, 12).rotateZ(Math.PI / 2), psxBasic({ color: '#63ff6e', transparent: true, opacity: 0.85 }), 9.5, 1.5, -1.5); add(new THREE.CylinderGeometry(1.6, 1.6, 1.4, 12).rotateZ(Math.PI / 2), M('#3a3a40'), 13, 1.5, -1.5); add(new THREE.CircleGeometry(4.4, 18).rotateX(-Math.PI / 2), psxBasic({ color: '#3adf4a', transparent: true, opacity: 0.55, depthWrite: false }), 7, 0.13, 0.4);
+  group.rotation.y = -Math.PI / 2; group.position.set(LAIR.x - 1, 0, LAIR.y + 2); group.scale.setScalar(0.92);
+  return { group, pose(t, e, lair) { const w = e >= 0 ? Math.max(0, Math.min(1, (e - 2.2) / 1.2)) : 0; eyeM.color.setScalar(0).lerp(c1.set('#b8ff8a'), e >= 0 ? Math.min(1, Math.max(0, (e - 1.6) * 4)) : 0.12 * lair); for (const q of eyes) q.scale.setScalar(1 + w * 0.5); body.position.y = w * 1.5 + Math.sin(t * 1.4) * 0.08; body.rotation.z = w * 0.16; body.position.x = w * 2.4; feel.forEach((f, i) => { f.rotation.y = Math.sin(t * (1.1 + w * 3) + i * 2) * 0.35; f.rotation.z = Math.sin(t * 1.3 + i) * 0.12 + w * 0.2; }); } };
+}

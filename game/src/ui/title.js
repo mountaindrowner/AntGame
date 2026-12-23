@@ -64,6 +64,7 @@ export class TitleMenu {
     const m = slotMeta(), name = slotOf(m, m.active).name;
     this._page((this.started ? btn('continue', 'play', 'Continue', 'primary') + `<div class="t-note t-playing">${esc(name)}</div>` : btn('new', 'play', 'Play', 'primary'))
       + btn('colonies', 'nest', 'Colonies')
+      + btn('house', 'enter', 'The house <small>early test</small>')
       + btn('help', 'help', 'How to play') + btn('options', 'gear', 'Options') + btn('film', 'film', 'Watch the intro')
       + this._homeNote());
   }
@@ -139,6 +140,7 @@ export class TitleMenu {
     }
     else if (a === 'help') { this.close(); this.hooks.help(); }
     else if (a === 'film') { this.close(); this.hooks.film(); }
+    else if (a === 'house') this.hooks.house();
     else if (a === 'options') this._options();
     else if (a === 'back') this._main();
     else if (a.startsWith('opt:')) {

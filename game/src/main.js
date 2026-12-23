@@ -21,6 +21,7 @@ import { Cinematic, renderScoreWav } from './intro/cinematic.js';
 import { uiScale } from './config.js';
 import { detectPhone, phoneGuards } from './device.js';
 import { GROUND_TINT } from './render/views/yardScenery.js';
+import { House } from './house/index.js'; // Phase 2 (docs/HOUSE.md): its own mode, apart from the yard
 import './ui/ui.css';
 import './ui/themes.css'; // UI themes, picked under Options → Look
 import './ui/phone.css'; // the phone layout: only under html.phone (docs/PHONE.md)
@@ -214,6 +215,13 @@ app.playFilm = () => {
   cine.start();
 };
 
+// The house (Phase 2, slice H1): the yard is saved and holds still while you're in there.
+let house = null;
+app.playHouse = () => {
+  if (house || cine) return;
+  saveGame(app.s); ui.closeMenu(); title.close(); app.paused = true; labels.set([]);
+  house = new House({ app, pipeline, sfx, music, quiet: () => hear.quiet(), onExit: () => { house = null; app.paused = false; last = performance.now(); title.open(); } });
+};
 // The title screen and main menu (ui/title.js), over the live yard.
 let swapping = false;
 async function swapColony(swap) {
@@ -229,6 +237,7 @@ const bossIntro = new BossIntro(app, { shake: (k) => { views.surface.shake = Mat
 const title = new TitleMenu(app, {
   help: () => ui.openHelp(),
   film: () => app.playFilm(),
+  house: () => app.playHouse(),
   applyOptions,
   // Build 76: colonies. A switch saves the one you're in, swaps them over and reloads; nothing is saved after.
   // Build 79 (QA): once a swap is under way nothing else starts one (a second click could save the old colony
@@ -356,6 +365,7 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
+  if (house) { house.frame(dt, pipeline.aspect); if (house) pipeline.render(house.scene, house.camera); perf.end(app, pipeline); requestAnimationFrame(frame); return; }
   // Build 69: smooth zoom. The wheel and the Zoom button set a target; the camera eases to it (about a fifth
   // of a second). A pinch sets the zoom directly.
   if (app.zoomTarget != null) { app.zoomMul += (app.zoomTarget - app.zoomMul) * Math.min(1, dt * 14); if (Math.abs(app.zoomTarget - app.zoomMul) < 0.002) { app.zoomMul = app.zoomTarget; app.zoomTarget = null; } }
@@ -473,4 +483,4 @@ requestAnimationFrame(frame);
 const filmStep = (dt) => { if (!cine) return false; clock += dt; views.surface.update(app, clock, pipeline.aspect); cine.step(dt); if (cine) cine.render(); return !!cine; };
 // settled(): nothing left loading (regions, map photos): for scripts/desktop-guard.mjs, which needs a still picture.
 const settled = () => !(views.surface.scenery && views.surface.scenery.busy) && !photoQ.length && !shot.busy;
-window.UNDERFOOT = { app, SIM, views, pipeline, ui, sfx, renderScoreWav, renderMusicWav, filmStep, bossIntro, perf, settled };
+window.UNDERFOOT = { app, SIM, views, pipeline, ui, sfx, renderScoreWav, renderMusicWav, filmStep, bossIntro, perf, settled, get house() { return house; } };

@@ -2,6 +2,22 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
+## Dec 23: build 86, the house: the first night (slice H1)
+
+Mark: "Make it happen!" The first playable piece of Phase 2, from the title menu: **The house (early test)**. It asks one question: **is hiding fun?**
+
+**How it plays:** lead the queen across a dark kitchen to a crack in the skirting board. Find food; the way you walk home becomes your runners' trail. Footsteps warn you, the light comes on, and anyone in the open can be seen. Live through breakfast, then look behind the fridge on night two. About nine minutes.
+
+**Choices made while building (all Mark's to change):**
+- **Its own mode**, not more parts in the yard's tables, so it can't break the yard. The yard is saved and stands still while you're inside.
+- **Your route is the decision.** Trails under furniture are safe and slower; trails across the floor are quick and get people stamped on and wiped.
+- **An eye, not a timer.** It fills faster with more ants, moving ants and nearer ants. Standing still in the open shows a quarter as much.
+- **Nobody is safe on the walking route.** Feet crush what they land on, spotted or not.
+- **If your ant dies you become another.** If the queen dies, the night starts over.
+- **Scatter** sends everyone to cover, with 12 seconds between uses.
+
+**The numbers** (a bot, 20 nights each): hiding within 5 seconds of the footsteps loses nobody and ends with about 34 ants. Never hiding loses about 27 and ends with 1 or 2. **So a player who always hides in time is never punished.** That may be too gentle; waiting for Mark's play before making it harder.
+
 ## Dec 23: the house is a new game (second draft)
 
 Mark: "The moment you enter the next phase you leave the outside and the game takes you into a totally new direction and colony inside. Basically your colony starts to evolve… different tools and trees and abilities." [`HOUSE.md`](HOUSE.md) is rewritten around that and replaces the draft below.
@@ -21,7 +37,7 @@ Mark: "The moment you enter the next phase you leave the outside and the game ta
 - Eight new castes, four new abilities, six materials, and paper nests built inside hollow walls that can be moved.
 - A room falls when enough of its listed **nuisances** are done. This replaces the first draft's per-room Nerve meter.
 - The dog hunts by smell, along your trails.
-- The house's sets are added beside the yard's, so the yard doesn't change.
+- The house's sets are added beside the yard's, so the yard doesn't change. (Build 86 went further: it is its own mode.)
 
 ## Dec 23: the house, envisioned (first draft, replaced above)
 

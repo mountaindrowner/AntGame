@@ -1,6 +1,6 @@
 # Phase 2: the house (plan, second draft)
 
-**Status:** a plan; nothing is built. It replaces the first draft (Dec 23), which kept the yard running and carried its tree indoors. All numbers are first guesses, Mark's to tune.
+**Status:** a plan. Slice H1 is built (build 86, section 10); the rest isn't. It replaces the first draft (Dec 23), which kept the yard running and carried its tree indoors. All numbers are first guesses, Mark's to tune.
 
 **Asked** (Mark, Dec 23):
 - "The moment you enter the next phase you leave the outside and the game takes you into a totally new direction and colony inside. Basically your colony starts to evolve."
@@ -255,13 +255,13 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 
 **New:** castes, rooms, tree, abilities, materials, Notice, the household, lessons, moults, the indoor map and its art.
 
-**Keeping the yard safe:** castes are read in 120 places across 24 files, and rooms in 55 places across 11. So the house's sets are **added beside** the yard's and marked as house-only, rather than swapped in. The house's own rules live in a new `src/house/`. The desktop guard and all the tests run on every build.
+**Keeping the yard safe:** the house is **its own mode** in `game/src/house/`: its own map, rules, view, HUD, controls and save. It shares only the drawing pipeline, the ant model, sound, music and options. The yard is saved and stands still while you're inside. (The first idea, adding the house's castes and rooms beside the yard's tables, was dropped: those are read in about 175 places.) The desktop guard and all the tests run on every build.
 
-**Getting in to test:** a "Try the house" entry on the test build, so nobody has to finish the yard first.
+**Getting in to test:** "The house (early test)" on the title menu, so nobody has to finish the yard first. The Takeover's own door opens once Act 1 is complete.
 
 | Slice | What you can play |
 |---|---|
-| **H1. The first night** | the crossing, the dark kitchen, hiding and light, the slipper and sponge, Scatter, Runners, Notice |
+| **H1. The first night** (built, build 86) | the crossing, the dark kitchen, hiding and light, the slipper and sponge, Scatter, Runners, Notice |
 | **H2. The wall** | the paper nest, Chewers and Minders, budding, Move! |
 | **H3. Lessons** | the tree, Tasters, bait and caulk, the people's memory |
 | **H4. The kitchen falls** | nuisances, the parry, the Roach Matriarch, **moult 1**. *Act 1 complete: a real test of the whole idea* |
@@ -270,6 +270,8 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 | **H7. The dark** | wires, blackouts, termites, bedroom, bathroom, **moult 3** |
 | **H8. The core** | the lab, Specimen One, **moult 4** |
 | **H9. The ending** | the exterminator, the move-out, the evolution scene, the roof |
+
+**What H1 leaves out:** no view inside the wall yet (the queen lives in the crack, eggs are a button, and a colony is Runners only), no dog, no Lessons, no parry. The Roach Matriarch wakes at the end but there's no fight. Notice rises and shortens the warning, but brings no new tools yet.
 
 **The biggest risks:**
 - **Hiding has to be fun, not waiting.** H1 exists to find that out cheaply.

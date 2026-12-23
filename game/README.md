@@ -10,7 +10,7 @@ npm install
 npm run dev        # http://localhost:5173, and on your LAN for testing on a phone
 npm test           # headless simulation tests (node:test, no browser)
 npm run lint       # catches mistakes (undefined names, duplicate keys, leftovers); not a style checker
-npm run test:e2e   # builds, serves and plays the opening in headless Chromium (needs Playwright)
+npm run test:e2e   # builds, serves and plays the opening, then the house, in headless Chromium (needs Playwright)
 npm run build      # static site in dist/, deployable anywhere (relative paths)
 npm run playtest -- sensible 7 40   # a bot plays 40 minutes through the UI's actions and reports milestones
 npm run gallery    # every model on a turntable (gallery.html)
@@ -55,11 +55,14 @@ game/
 │   │                        icons.js, ui.css, themes.css
 │   ├── audio/               sfx.js (synthesized sounds, docs/SOUND.md), watch.js (what plays when),
 │   │                        music.js (five layers mixed by mood)
+│   ├── house/               Phase 2, the house (docs/HOUSE.md): its own mode, apart from the yard. map.js (the
+│   │                        kitchen's plan and paths), sim.js (rules), view.js, kitchen.js, people.js (drawing),
+│   │                        index.js, house.css (HUD, controls, save)
 │   ├── intro/               cinematic.js (the opening film), sound.js (its score)
 │   ├── input/pointer.js     tap, hold to walk, pinch, drag; raycasts into the active view
 │   └── gallery.js           the model gallery page
 ├── tests/                   node:test checks on the sim, one file per topic
-├── scripts/                 e2e.mjs, playtest.mjs, film.mjs, itch-art.mjs, export-models.mjs
+├── scripts/                 e2e.mjs, e2e-house.mjs, desktop-guard.mjs, playtest.mjs, film.mjs, itch-art.mjs, export-models.mjs
 └── assets/models/           the .glb exports (npm run models)
 ```
 
