@@ -24,7 +24,7 @@ The people learn your habits and bring out new tools. Your colony learns from ev
 
 | | The yard | The house |
 |---|---|---|
-| **Home** | one nest, dug down into soil | many small nests, **built** inside hollow walls; any of them can be moved |
+| **Home** | one nest, dug down into soil | many small nests, each built in a **different medium** with its own rule (section 6) |
 | **Danger** | rivals and predators you can beat | people you can't beat, only outlast |
 | **Safety** | guards at the door | not being found; leaving in time |
 | **Growing stronger** | genes spent on a 76-node tree | **lessons** brought home by survivors, and four **moults** that change the body |
@@ -171,22 +171,53 @@ Five branches of six. Each branch is bought only with its own lessons, and the l
 - **False Trail:** a trail that leads where you choose. The dog follows it and the bait gets laid on it.
 - **Spark:** stuns everything close. On a wire, it trips that room's lights for a minute.
 
-### The home is built, not dug
+### Building: every place is a different medium
 
-The nest is still seen from the side, but the space is **already hollow**: the gap inside a wall, between the studs. You fill it. Chewers mash scrap into paper and build chambers that hang from studs and pipes, as real carton-nest ants do.
+**Asked** (Mark, Dec 23): building should be "a different kind of interaction". "Building is different because you're building in different mediums… and all of that changes the gameplay and tech trees." The yard's moving, eating and gathering stay.
 
-**Where you build matters:**
-- by the **hot pipe:** brood hatches faster;
-- by the **cold pipe:** water drips, but paper goes soggy;
-- by the **wires:** sparks, and danger;
-- near the **skirting board:** a short trip to food, but easily heard and smelled;
-- **high up:** safe and slow.
+**Means:** this is the phase's own difficulty. In the yard you learned one material, soil, and mastered it. In the house, each new place breaks the habit the last one taught you.
 
-**Rooms:** Queen's nook, Lint nursery, Crumb cache, Drip hall, Paper mill, Tasting room (lessons), Listening post (shows who is in the next rooms), Charge comb (after moult 3) and the **Bolt-hole** (a second way out).
+**What never changes:** walking, trails, carrying, eating, your crew, the side-on view of a nest, and the build buttons (choose a chamber, place it, workers build it). Every nest needs the same four things: a queen's nook, a nursery, a store and a way out.
 
-**New nests by budding:** a young queen and some workers walk to a hiding place you have scouted, such as behind a socket, inside the wall clock, in the sofa or under the bath. These nests are small, with three or four chambers.
+**What changes: one rule per medium.**
+
+| Medium | Where | How you build | The one rule | How it goes wrong | What it's best at |
+|---|---|---|---|---|---|
+| **Paper** | inside the hollow walls | **hang** chambers from studs and pipes | everything must hang from something, and each hold takes only so much weight | damp paper sags and drops | quick to build, quick to abandon |
+| **Cloth** | tea-towel drawer, sofa, laundry, mattress | **hollow out** pockets and stitch them open | the space is squeezed when someone sits or a drawer shuts; unstitched pockets close | crushed chambers, trapped brood | warm: the best nursery |
+| **Timber** | joists, floorboards, door frames | **carve** galleries | easy along the grain, slow across it; carve too much and it creaks | noise and sawdust give you away | strongest store; it can never be moved |
+| **Machine** | fridge motor, wall clock, Roomba, sockets | **move in** to the gaps already there, and link them | nothing can be dug or built; the machine runs on its own clock, hot and moving, then still | shocks, heat, a repair | heat and Charge |
+| **Themselves** | the basement lab: glass, steel and concrete | **link** living ants into walls and bridges | the nest is made of your workers: a bigger home means fewer hands | tired or hurt ants let go | anywhere at all, and it walks |
+
+All five are things real ants do: carton nests, weaver ants stitching with their young's silk, carpenter ants, crazy ants in electrical boxes, and army ants' living camps.
+
+**Who builds:** Chewers do paper and timber, Minders stitch cloth, Sparkers wire up machines, and everyone links. No new castes are needed.
+
+**One special chamber each:** Drip hall (paper, by the cold pipe), Lint nursery (cloth), Listening post (timber carries sound, so it hears who is in the next rooms), Charge comb (machine). The Tasting room and the **Bolt-hole** can go anywhere.
+
+**Why keep more than one:** no medium is good at everything. A strong colony raises brood in the sofa, stores in the joists, draws Charge from the fridge, and keeps a paper nest as the one to run to. Trails between them are the supply lines, and people and the dog can cut them.
+
+**New nests by budding:** a young queen and some workers walk to a place you have scouted. The place decides the medium. Small nests: three or four chambers to start.
 
 **Moving out:** the **Move!** button is the house's version of Defend. When a nest is found, everyone grabs brood and runs for the bolt-hole. A nest lost with its ants saved is a good night.
+
+### Crafts: the tree changes with the medium
+
+Two halves to the tree, 40 nodes in all:
+- **Lessons** (section 5) come from what *hunts* you. Trimmed from six nodes a branch to four: 20.
+- **Crafts** come from what you *live in*. Four nodes for each medium: 20. You learn a craft only by living there, so where you nest decides what you become.
+
+| Craft | 1 | 2 | 3 | 4 (carries over to every nest) |
+|---|---|---|---|---|
+| **Paper** | *Thick paste:* holds bear more | *Waxed:* damp no longer sags it | *Fast fold:* chambers go up twice as fast | *Patchwork:* paper mends a chamber in any medium |
+| **Cloth** | *Double stitch:* one squeeze is safe | *Springy:* pockets open again by themselves | *Deep pile:* hatching is faster still | *Lined:* any nursery can be lined with lint |
+| **Timber** | *Grain-sense:* the weak lines show | *Tidy:* sawdust is carried off | *Props:* carve further before it creaks | *Hear the house:* every nest feels footsteps early |
+| **Machine** | *Insulated:* a shock stuns, not kills | *Timed:* you see when it next starts | *Switch:* turn it off for a night | *Warm lines:* heat is shared along trails |
+| **Themselves** | *Firm grip:* links hold longer | *Shifts:* tired ants swap out | *Long bridge:* cross any gap | *One body:* the whole colony moves as one |
+
+Overlapping lesson nodes (Insulated, Chains, Brood-carriers, Wire-chewing) move here. The section 5 list still shows six a branch; it gets trimmed when the tree is built.
+
+**The guard against doing too much:** a medium is one rule on a shared nest grid, not a new game. If one can't be explained in a sentence, it is cut. The second medium is built straight after the first, small, to prove they feel different before the rest are made.
 
 ### Materials
 
@@ -262,19 +293,21 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 | Slice | What you can play |
 |---|---|
 | **H1. The first night** (built, build 86) | the crossing, the dark kitchen, hiding and light, the slipper and sponge, Scatter, Runners, Notice |
-| **H2. The wall** | the paper nest, Chewers and Minders, budding, Move! |
-| **H3. Lessons** | the tree, Tasters, bait and caulk, the people's memory |
+| **H2. The wall** | the shared nest grid and the first medium, **paper**: hanging, weight, damp; Chewers and Minders, Move! |
+| **H2b. The drawer** | the second medium, **cloth**, small, in the kitchen's tea-towel drawer; budding. *Test: does building feel different here?* |
+| **H3. Lessons** | the tree (Lessons, and the paper and cloth crafts), Tasters, bait and caulk, the people's memory |
 | **H4. The kitchen falls** | nuisances, the parry, the Roach Matriarch, **moult 1**. *Act 1 complete: a real test of the whole idea* |
-| **H5. The dog** | his nose, False Trail, the living room, the Roomba, **moult 2** |
+| **H5. The dog** | his nose, False Trail, the living room, the sofa as a full cloth nest, the Roomba, **moult 2** |
 | **H6. The Professor** | the jar and rescues, the study, laundry, dining |
-| **H7. The dark** | wires, blackouts, termites, bedroom, bathroom, **moult 3** |
-| **H8. The core** | the lab, Specimen One, **moult 4** |
+| **H7. The dark** | **timber** (against the termites), then **machines** after **moult 3**; blackouts, bedroom, bathroom |
+| **H8. The core** | the lab, the nest made of **themselves**, Specimen One, **moult 4** |
 | **H9. The ending** | the exterminator, the move-out, the evolution scene, the roof |
 
 **What H1 leaves out:** no view inside the wall yet (the queen lives in the crack, eggs are a button, and a colony is Runners only), no dog, no Lessons, no parry. The Roach Matriarch wakes at the end but there's no fight. Notice rises and shortens the warning, but brings no new tools yet.
 
 **The biggest risks:**
 - **Hiding has to be fun, not waiting.** H1 exists to find that out cheaply.
+- **Five ways to build is a lot.** One rule each, on one shared grid, and H2b is the check.
 - **The art.** A house full of furniture is the most new modelling since the yard.
 - **Losing everything at the door** could sting after a long yard game. The keepsake, your ant and the film have to make it feel like a beginning.
 
@@ -282,4 +315,5 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 
 1. The dog's name and breed.
 2. Whether the optional attic stays in.
-3. How big the ants are after the evolution scene. This decides what the neighbourhood is like, so it can wait for the Phase 3 plan.
+3. Building by medium: are these the right five, and is the tree's split (Lessons and Crafts) right?
+4. How big the ants are after the evolution scene. This decides what the neighbourhood is like, so it can wait for the Phase 3 plan.

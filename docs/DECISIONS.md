@@ -2,6 +2,18 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
+## Dec 23: the house, building in different mediums (design only)
+
+Mark: "Building is different because you're building in different mediums. So, wall or, in different places… and all of that changes the gameplay and tech trees… We're still preserving the same type of gameplay from the previous, like, moving, eating, gathering." He sees this as the phase's inherent difficulty.
+
+**Mark decided:** building changes with the place, and the tree changes with it. Moving, eating and gathering stay.
+
+**Proposed** ([`HOUSE.md`](HOUSE.md) section 6; not built):
+- Five mediums, one rule each: **paper** hangs, **cloth** gets squeezed, **timber** has a grain and creaks, **machines** can only be moved into, and in the lab the nest is **the ants themselves**. This replaces one paper nest used everywhere.
+- One shared nest grid and the same buttons throughout, so it isn't five games.
+- The tree splits into **Lessons** (from what hunts you) and **Crafts** (from what you live in), 20 nodes each.
+- A small cloth nest in the tea-towel drawer comes straight after the wall, to test that two mediums feel different.
+
 ## Dec 23: build 86, the house: the first night (slice H1)
 
 Mark: "Make it happen!" The first playable piece of Phase 2, from the title menu: **The house (early test)**. It asks one question: **is hiding fun?**
