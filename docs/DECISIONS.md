@@ -2,7 +2,28 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
-## Dec 23: the house, envisioned (draft)
+## Dec 23: the house is a new game (second draft)
+
+Mark: "The moment you enter the next phase you leave the outside and the game takes you into a totally new direction and colony inside. Basically your colony starts to evolve… different tools and trees and abilities." [`HOUSE.md`](HOUSE.md) is rewritten around that and replaces the draft below.
+
+**Mark decided:**
+- The yard is left behind; the house leaves off most of the previous game.
+- The glow's source is a mad scientist's radioactive material (not old watch paint).
+- Two adults and a **dog**. No children, no cat. The dog is driven off, not killed.
+- Ants may sting people as a parry. The rule stands that they never prey on them.
+- The ending: the move-out, then an evolution scene, then Phase 3, the neighbourhood.
+- The kitchen and the first night come first.
+
+**Proposed in the plan:**
+- One of the adults is the scientist, the Professor, with a lab in the basement.
+- **Lessons** instead of genes: survivors of each human tool teach the colony. Five branches of six.
+- **Four moults** change the body: Paleborn, Wallkind, Sparkborn, Glowkin.
+- Eight new castes, four new abilities, six materials, and paper nests built inside hollow walls that can be moved.
+- A room falls when enough of its listed **nuisances** are done. This replaces the first draft's per-room Nerve meter.
+- The dog hunts by smell, along your trails.
+- The house's sets are added beside the yard's, so the yard doesn't change.
+
+## Dec 23: the house, envisioned (first draft, replaced above)
 
 Mark: "Envision, plan out, and detail what the inside fight would look like against the humans. How we would begin and what it would look like to start conquering the inside of the house." Drafted in [`HOUSE.md`](HOUSE.md). Nothing is built yet. The draft:
 - **The rule shapes it:** ants never prey on people. So you don't defeat the humans; you wear them down. A room falls when its people give up on it, and the house when they move out.
