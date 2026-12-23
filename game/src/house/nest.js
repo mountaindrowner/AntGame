@@ -1,6 +1,8 @@
 // Nests inside the house (docs/HOUSE.md section 6). Every medium uses the same grid, chambers and workers; each adds
 // one rule of its own. Paper (slice H2): chambers that touch make one comb, and a comb holds only as much as what
 // it's stuck to. Rules only: no DOM, no renderer. Places are in cells, x across and y down.
+import { beds } from './cloth.js';
+
 export const NW = 24, NH = 14;
 export const CRACK = { x: 6.5, y: 13.6 };                         // where the crack comes in, at the foot of the wall
 export const FLOOR = { queen: { x: 3, y: 13.3 }, scrap: { x: 9.6, y: 13.4 }, eggs: { x: 4.4, y: 13.5 }, crumbs: { x: 1.8, y: 13.5 } };
@@ -34,7 +36,7 @@ export const damp = (x, y) => x >= 15 && x <= 19 && y >= 5;
 
 export const newNest = () => ({ medium: 'paper', rooms: [], nextId: 1, scrap: 0, creakT: 0, move: false, needle: null });
 export const done = (n, k) => n.rooms.filter((r) => r.k === k && r.done);
-export const cap = (s) => { const n = s.nest; return { crumbs: N.crumbs + 30 * done(n, 'cache').length, scrap: N.scrap, ants: N.ants + 10 * done(n, 'roost').length, eggs: N.eggs + 4 * done(n, 'nursery').length + 2 * done(n, 'nook').length }; };
+export const cap = (s) => { const n = s.nest; return { crumbs: N.crumbs + 30 * done(n, 'cache').length, scrap: N.scrap, ants: N.ants + 10 * done(n, 'roost').length + beds(s.drawer), eggs: N.eggs + 4 * done(n, 'nursery').length + 2 * done(n, 'nook').length }; };
 export const eggCost = (s) => 4 - (done(s.nest, 'drip').length ? 1 : 0);
 // How fast eggs hatch: a nursery helps, the hot pipe more, and each Minder at home.
 export function warmth(s) { const L = done(s.nest, 'nursery'), m = Math.min(4, s.ants.filter((a) => a.kind === 'minder' && a.state === 'home').length); return (L.some((r) => touches(r, 'hot')) ? 1.7 : L.length ? 1.3 : 1) * (1 + 0.15 * m); }
@@ -91,6 +93,7 @@ export const nestSpot = () => ({ x: CRACK.x + rnd(-0.4, 0.4), y: CRACK.y, dx: 0,
 export function tickNest(s, dt, say, kill) {
   const n = s.nest, hush = !!s.scatter; let loud = 0; const safe = n.move ? refuge(n) : null;
   for (const a of s.ants) {
+    if (a.state === 'den') continue;
     if (a.state !== 'home') { if (a.job) { drop(s, a); } a.n = null; continue; }
     if (!a.n) a.n = nestSpot(); const v = N.walk * a.spd * (a.kind === 'queen' ? 0.6 : 1);
     if (safe) { if (a.job) drop(s, a); go(a, { x: safe.x + a.j * 0.8, y: safe.y + ((a.id * 61) % 100) / 100 - 0.5 }, v * 1.5, dt); continue; }

@@ -52,10 +52,11 @@ export function buildKitchen() {
 
   // ---- cabinets, cooker, fridge ----
   const teal = '#4f8f8a', tealD = '#3d736f';
+  const towelDrawer = []; // (the one with the tea towels in: it slides)
   const cab = (key, n, sink) => {
     const L = lid(key), { r } = L, w = r.x1 - r.x0, cx = (r.x0 + r.x1) / 2, body = L.m({ color: teal }), dk = L.m({ color: tealD }), top = L.m({ color: '#d9cfae' }), knob = L.m({ color: '#e8c060' });
     L.add(box(w, 34, 26), body, cx, 22, 13); L.add(box(w + 1, 2, 27.5), top, cx, 40, 13.6); add(box(w, 5, 1), mat({ color: '#241c16' }), cx, 2.5, r.y0 + 18.8);
-    for (let i = 0; i < n; i++) { const dw = w / n, x = r.x0 + dw * (i + 0.5); L.add(box(dw - 2, 20, 0.8), dk, x, 17, 26.2); L.add(box(dw - 6, 15, 0.8), body, x, 17, 26.6); L.add(box(dw - 2, 7, 0.8), dk, x, 33, 26.2); L.add(new THREE.SphereGeometry(0.9, 8, 6), knob, x + (i % 2 ? -1 : 1) * (dw / 2 - 3), 24, 27.4); L.add(new THREE.SphereGeometry(0.9, 8, 6), knob, x, 33, 27.2); }
+    for (let i = 0; i < n; i++) { const dw = w / n, x = r.x0 + dw * (i + 0.5); L.add(box(dw - 2, 20, 0.8), dk, x, 17, 26.2); L.add(box(dw - 6, 15, 0.8), body, x, 17, 26.6); const front = L.add(box(dw - 2, 7, 0.8), dk, x, 33, 26.2); L.add(new THREE.SphereGeometry(0.9, 8, 6), knob, x + (i % 2 ? -1 : 1) * (dw / 2 - 3), 24, 27.4); const kn = L.add(new THREE.SphereGeometry(0.9, 8, 6), knob, x, 33, 27.2); if (key === 'cabR' && i) { const tw = L.m({ color: '#d8d0bc' }), rd = L.m({ color: '#b8443a' }); towelDrawer.push(front, kn, L.add(box(dw - 3, 6, 18), dk, x, 33, 17), L.add(box(5, 24, 0.5), tw, x - 1, 24.5, 27), L.add(box(5.1, 1.4, 0.6), rd, x - 1, 15, 27), L.add(box(5.1, 1.4, 0.6), rd, x - 1, 18, 27), L.add(box(4.4, 0.4, 5), tw, x - 1, 36.4, 25)); for (const m of towelDrawer) m.userData.z = m.position.z; } }
     if (sink) { const st = L.m({ color: '#c4ccd0' }); L.add(box(20, 1, 16), st, cx + 6, 41.2, 13); L.add(cyl(0.9, 0.9, 12), st, cx + 6, 47, 3); const sp = L.add(cyl(0.8, 0.8, 8), st, cx + 6, 53, 7); sp.rotation.x = Math.PI / 2; }
   };
   cab('cabL', 4, true); cab('cabR', 2, false);
@@ -115,7 +116,7 @@ export function buildKitchen() {
     for (let i = 0; i < 26; i++) { const x = 4 + r() * (W - 8), z = 28 + r() * (H - 34), m = add(new THREE.TetrahedronGeometry(0.25 + r() * 0.3), mat({ color: ['#c89a58', '#e0c890', '#7a6a50', '#d8d0c0'][i % 4] }), x, 0.2, z); m.rotation.set(r() * 6, r() * 6, 0); }
     for (let i = 0; i < 9; i++) { const pts = []; let x = 6 + r() * (W - 12), z = 30 + r() * 88, a = r() * 7; for (let k = 0; k < 7; k++) { pts.push(new THREE.Vector3(x, 0.12, z)); a += r() - 0.5; x += Math.cos(a) * 2.6; z += Math.sin(a) * 2.6; } add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.09, 3), mat({ color: i % 3 ? '#3a2a20' : '#b8a888' }), 0, 0, 0); } // hairs
     for (let i = 0; i < 12; i++) add(new THREE.IcosahedronGeometry(0.9 + r() * 1.1, 1), mat({ color: '#8a8680', transparent: true, opacity: 0.55 }), [66 + r() * 20, 118 + r() * 22][i % 2], 0.7, 6 + r() * 14).scale.set(1.3, 0.6, 1); } // dust balls under the cooker and fridge
-  return { group: g, lids, strips, stopper, clock, clockT };
+  return { group: g, lids, strips, stopper, clock, clockT, towelDrawer };
 }
 
 export function drawClock(t, text) { const c = t.image, g = c.getContext('2d'); g.fillStyle = '#0c0a0c'; g.fillRect(0, 0, 64, 24); g.fillStyle = '#ff7a3a'; g.font = '700 20px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 32, 13); t.needsUpdate = true; }

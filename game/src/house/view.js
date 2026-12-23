@@ -1,4 +1,5 @@
 // Draws the kitchen from the house sim every frame (tile units: sim x → x, sim y → z). See docs/HOUSE.md, H1.
+import { SPOT } from './cloth.js';
 import * as THREE from 'three';
 import { psx, psxBasic } from '../render/ps1/materials.js';
 import { canvasTexture } from '../render/ps1/textures.js';
@@ -89,19 +90,21 @@ export class HouseView {
     for (const T of s.trails) for (let i = 0; i < T.pts.length; i++) { const p = T.pts[i]; put(this.marks, 'dot', this.geo.disc, p[0], 0.12, p[1], 0.3, 1, 0.3, p[2] ? (visAt(p[0], p[1]) === 0 ? '#4ac8b8' : '#9be86e') : '#8a2a22'); }
     if (s.rec) for (const p of s.rec.pts) put(this.marks, 'dot', this.geo.disc, p[0], 0.12, p[1], 0.28, 1, 0.28, '#ffe28a');
     const ant = (b) => {
-      const kd = b.kind === 'queen' ? 1.75 : b.kind === 'you' ? 1.12 : 1, sc = ANT * kd, ry = Math.atan2(-b.dy, b.dx);
+      const kd = b.kind === 'queen' ? 1.75 : b.kind === 'princess' ? 1.45 : b.kind === 'you' ? 1.12 : 1, sc = ANT * kd, ry = Math.atan2(-b.dy, b.dx);
       if (b.state === 'dead') { put(this.crowd, 'd', antGeometry('worker', -1), b.x, 0.16, b.y, sc * 1.2, sc * 0.12, sc * 1.25, '#1a100c', ry + b.id); return; }
       const f = b.moved ? (fr + b.id) % WALK_FRAMES : -1, vis = visAt(b.x, b.y);
-      put(this.crowd, 'w' + f, antGeometry('worker', f), b.x, FOOT * sc, b.y, sc, sc, sc, b.kind === 'you' ? '#ffb347' : b.kind === 'queen' ? '#c8603a' : b.state === 'lost' ? '#7a8494' : '#8a4a2c', ry);
+      put(this.crowd, 'w' + f, antGeometry('worker', f), b.x, FOOT * sc, b.y, sc, sc, sc, b.kind === 'you' ? '#ffb347' : b.kind === 'queen' ? '#c8603a' : b.kind === 'princess' ? '#e0905a' : b.state === 'lost' ? '#7a8494' : b.kind === 'chewer' ? '#c8903a' : b.kind === 'minder' ? '#d8b0a0' : '#8a4a2c', ry);
       put(this.marks, 'sh', this.geo.disc, b.x, 0.08, b.y, 0.62 * kd, 1, 0.4 * kd, '#0a0a10', ry);
       if (b.carry) put(this.stuff, 'bit', this.geo.bit, b.x + b.dx * 0.75, 0.5, b.y + b.dy * 0.75, 1, 1, 1, FOODC[b.carry] || '#d8a24a', b.id);
       if (see && vis > 0 && b.kind !== 'you') put(this.marks, 'seen', this.geo.ring, b.x, 0.13, b.y, 1, 1, 1, vis > 0.6 ? '#ff5a3a' : '#e8a03a');
     };
-    for (const b of s.ants) if (b.state !== 'home') ant(b);
+    for (const b of s.ants) if (b.state !== 'home' && b.state !== 'den') ant(b);
     if (inD) { const vis = visAt(inD.x, inD.y), r = 1.25 + 0.08 * Math.sin(t * 5); put(this.marks, 'you', this.geo.ring, inD.x, 0.16, inD.y, r, 1, r, vis === 0 ? '#58e8d8' : see ? (Math.sin(t * 18) > 0 ? '#ff4a2a' : '#ffb04a') : '#ffd34d'); }
     for (const f of s.foods) drawFood(this, put, f, s, t);
     if (inD && !inD.carry && s.settled) for (const f of s.foods) if (Math.hypot(f.x - inD.x, f.y - inD.y) < K.reach + 1.4) put(this.stuff, 'chev', this.geo.chevron, f.x, 5 + Math.sin(t * 5) * 0.4, f.y, 1, 1, 1, '#ffd34d', t * 2);
     if (!s.settled && s.phase === 'cross' || (a && a.carry)) put(this.stuff, 'chev', this.geo.chevron, HOME.x + 1, 8.5 + Math.sin(t * 5) * 0.5, HOME.y, 1.5, 1.5, 1.5, '#ffd34d', t * 2);
+    if (s.ants.some((b) => b.bud && b.kind === 'princess')) put(this.stuff, 'chev', this.geo.chevron, SPOT.x, 9 + Math.sin(t * 5) * 0.5, SPOT.y + 4, 1.5, 1.5, 1.5, '#ffd34d', t * 2);
+    { const q = s.drawer && s.drawer.squeeze, w = q && q.st === 'open' ? 9 : 0; this.slide = lerp(this.slide || 0, w, Math.min(1, dt * (w ? 5 : 22))); for (const m of K2.towelDrawer) m.position.z = m.userData.z + this.slide; }
     for (const p of this.puffs) { p.t += dt; const w = p.t / p.d; put(this.dust, 'p', this.geo.puff, p.x + p.vx * w * 0.6, 0.4 + w * 1.6, p.z + p.vz * w * 0.6, p.s * (0.5 + w), p.s * (0.5 + w) * 0.6, p.s * (0.5 + w), p.c); } this.puffs = this.puffs.filter((p) => p.t < p.d);
     this.crowd.end(); this.marks.end(); this.stuff.end(); this.dust.end();
     this.target_.visible = s.tx != null; if (s.tx != null) { this.target_.position.set(s.tx, 0.18, s.ty); this.target_.scale.setScalar(0.75 + 0.15 * Math.sin(t * 9)); }

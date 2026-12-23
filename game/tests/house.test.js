@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/house/sim.js';
 import * as Q from '../src/house/nest.js';
+import * as C from '../src/house/cloth.js';
 import { ahead, clear, field, HOME, idx, LAIR, makeGrid, open, PIECES } from '../src/house/map.js';
 
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) S.tick(s, 0.05); };
@@ -73,3 +74,30 @@ test('chewing low down is heard; Hush stops it', () => { const s = home(); for (
 test('beds and egg room limit the colony; rooms raise the limits', () => { const s = home(); const a = Q.cap(s); hang(s, [['roost', 1, 5], ['nursery', 9, 5], ['cache', 9, 2]]); const b = Q.cap(s); assert.deepEqual([b.ants - a.ants, b.eggs - a.eggs, b.crumbs - a.crumbs], [10, 4, 30]); assert.ok(Q.warmth(s) > 1.5, 'the hot pipe warms it'); });
 test('a save from before the wall gets one, and Chewers to build it', () => { const s = home(); const o = JSON.parse(S.serialize(s)); delete o.nest; o.foods = o.foods.filter((f) => f.type !== 'scrap'); const t = S.deserialize(JSON.stringify(o)); assert.ok(t.nest && t.foods.some((f) => f.type === 'scrap') && t.ants.filter((a) => a.kind === 'chewer').length === 3); run(t, 5); });
 test('a half-built wall survives a save', () => { const s = home(); hang(s, [['nook', 1, 5]]); Q.plan(s, 'roost', 4, 5); s.nest.scrap = 5; run(s, 4); const t = S.deserialize(S.serialize(s)); assert.deepEqual(t.nest.rooms.map((r) => [r.k, r.x, r.y, r.done]), s.nest.rooms.map((r) => [r.k, r.x, r.y, r.done])); run(t, 20); });
+
+// ---- the tea-towel drawer (slice H2b): building in cloth ----
+const settle = (n = 5) => { const s = home(); s.drawer = C.newDrawer(); s.tut.bud = true; let k = 0; for (const a of s.ants) if (a.kind === 'runner' && a.state === 'home' && k < n + 1) { if (!k++) a.kind = 'princess'; a.state = 'den'; a.n = C.spot(); } put(s, 5, 70); s.forage = false; return s; };
+const carve = (s, L) => L.map(([k, x, y, st = 0]) => { const r = C.plan(s.drawer, k, x, y); assert.ok(r, `${k} ${x},${y}: ${C.whyNot(s.drawer, k, x, y)}`); Object.assign(r, { got: C.ROOMS[k].cost, done: true, pulled: true, st, want: st }); return r; });
+const shut = (s) => { C.beginSqueeze(s, () => {}); assert.ok(until(s, () => !s.drawer.squeeze, 12)); };
+test('cloth: a pocket needs more stitches deep in the pile and beside other holes, the opposite of paper', () => {
+  const s = settle(), [a] = carve(s, [['queen', 0, 0]]); assert.equal(C.press(s.drawer, a), 1); const [b] = carve(s, [['nursery', 6, 2]]); assert.equal(C.press(s.drawer, b), 3); assert.equal(C.press(s.drawer, a), 1); const [c] = carve(s, [['fold', 10, 2]]); assert.equal(C.press(s.drawer, b), 4, 'a hole close by weakens it'); assert.equal(C.press(s.drawer, c), 3); assert.ok(C.warm(b) > C.warm(a), 'deep is warm');
+  assert.match(C.whyNot(s.drawer, 'fold', 3, 0), /cloth between/); assert.match(C.whyNot(s.drawer, 'fold', 1, 1), /already/); assert.match(C.whyNot(s.drawer, 'fold', 12, 0), /outside/); assert.match(C.whyNot(s.drawer, 'thread', 13, 5), /way in/); assert.match(C.whyNot(s.drawer, 'queen', 0, 4), /One/);
+});
+test('cloth: when the drawer shuts, stitched pockets hold and the rest close, with what was in them', () => {
+  const s = settle(0); s.tut.squeezed = true; const [a, b] = carve(s, [['queen', 0, 0, 1], ['nursery', 6, 2, 2]]); s.drawer.eggs = [0, 1, 2].map(() => ({ t: 0, kind: 'runner' })); shut(s); assert.equal(a.done, true); assert.equal(b.done, false); assert.equal(s.drawer.eggs.length, 0); assert.ok(C.princess(s)); assert.ok(s.ev.some((e) => e.k === 'eggsCrushed'));
+});
+test('cloth: ants bracing are worth a stitch', () => { for (const on of [false, true]) { const s = settle(4), [a] = carve(s, [['queen', 0, 0, 0]]); s.drawer.want = 0; C.beginSqueeze(s, () => {}); S.setBrace(s, on); until(s, () => !s.drawer.squeeze, 12); assert.equal(a.done, on); assert.equal(s.drawer.brace, false, 'and they let go after'); } });
+test('cloth: the young queen is spared the first squeeze, not the second', () => { const s = settle(0); carve(s, [['queen', 0, 0, 0]]); run(s, 8); shut(s); assert.ok(C.princess(s)); Object.assign(s.drawer.rooms[0], { got: 5, done: true }); run(s, 6); shut(s); assert.equal(C.princess(s), null); assert.ok(s.budT > 0 && !s.over, 'the colony goes on'); });
+test('cloth: hollowing gives lint once, and lint pays for stitches', () => { const s = settle(5), l0 = s.drawer.lint; const r = C.plan(s.drawer, 'fold', 0, 4); assert.ok(until(s, () => r.done, 40)); assert.equal(s.drawer.lint, l0 + 2); assert.ok(C.stitch(s.drawer, r.id)); assert.equal(s.drawer.lint, l0 + 2 - C.N.lint); assert.ok(until(s, () => r.st === 1, 20)); r.st = r.want = 0; shut(s); const l1 = s.drawer.lint; assert.ok(until(s, () => r.done, 40), 'they open it again by themselves'); assert.equal(s.drawer.lint, l1, 'no lint the second time'); s.drawer.lint = 1; assert.ok(!C.stitch(s.drawer, r.id)); });
+test('a young queen follows you to the drawer, even with a big crew behind you', () => {
+  const s = home(); s.crumbs = 9; s.tut.bud = true; put(s, HOME.x + 1, HOME.y); for (let i = 0; i < 8; i++) s.ants.push({ id: s.nextId++, kind: 'runner', x: 4, y: 41, dx: 0, dy: -1, state: 'follow', bud: false, carry: null, j: 0, spd: 1 });
+  assert.ok(S.canBud(s)); assert.ok(S.act(s)); assert.equal(s.crumbs, 4); assert.equal(S.buds(s).length, 6); S.moveTo(s, C.SPOT.x, C.SPOT.y); assert.ok(until(s, () => s.drawer, 60)); run(s, 25); assert.ok(C.princess(s)); assert.equal(C.crew(s).length, 5); assert.equal(S.buds(s).length, 0);
+});
+test('a young queen can be sent back in, and her crumbs come back', () => { const s = home(); s.crumbs = 9; s.tut.bud = true; put(s, HOME.x + 1, HOME.y); S.act(s); S.act(s); assert.equal(s.crumbs, 9); assert.equal(S.princess(s), null); assert.ok(!s.drawer); });
+test('if she dies on the way the crew carries on, and another can be raised later', () => { const s = home(); s.crumbs = 9; s.tut.bud = true; put(s, HOME.x + 1, HOME.y); S.act(s); S.princess(s).state = 'dead'; run(s, 0.2); assert.equal(S.buds(s).length, 0); assert.ok(S.budLock(s)); run(s, 41); s.crumbs = 9; assert.equal(S.budLock(s), ''); });
+test('drawer eggs hatch faster in a deep nursery; Minders stay, the rest walk home', () => {
+  const s = settle(2); carve(s, [['queen', 0, 0, 1], ['nursery', 6, 2, 3]]); s.crumbs = 9; assert.ok(S.denEgg(s, 'minder') && S.denEgg(s, 'runner')); assert.equal(s.crumbs, 9 - 2 * C.N.egg); const den = C.crew(s).length, t = s.t; assert.ok(until(s, () => !s.drawer.eggs.length, 18)); assert.ok(s.t - t < S.K.hatch / 2); assert.equal(C.crew(s).length, den + 1); const w = s.ants.find((a) => a.state === 'walk'); assert.ok(w); assert.ok(until(s, () => w.state === 'home', 40));
+});
+test('nobody in the drawer can be seen or trodden on', () => { const s = settle(4); for (const a of C.crew(s)) assert.ok(!S.isOut(a)); });
+test('people use the drawer at breakfast, at dinner and for the washing-up, and not the wall’s needle', () => { for (const [route, n] of [['breakfast', 1], ['dinner', 1], ['dry', 2]]) { const s = settle(2); s.tut.needle = true; S.startVisit(s, 'slippers', route); assert.ok(until(s, () => !s.visit, 200)); assert.equal(s.drawer.squeezes, n, route); } });
+test('a save keeps the drawer, half-sewn and mid-squeeze; older saves have none', () => { const s = settle(3); carve(s, [['queen', 0, 0, 1]]); C.plan(s.drawer, 'fold', 5, 4); C.beginSqueeze(s, () => {}); run(s, 2); const t = S.deserialize(S.serialize(s)); assert.deepEqual(t.drawer, s.drawer); run(t, 20); const o = JSON.parse(S.serialize(home())); delete o.drawer; delete o.budT; const u = S.deserialize(JSON.stringify(o)); run(u, 5); assert.ok(!u.drawer); assert.equal(S.budLock({ ...u, crumbs: 20, ants: u.ants }), ''); });

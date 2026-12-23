@@ -2,6 +2,31 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
+## Dec 23: build 88, the tea-towel drawer: building in cloth (slice H2b)
+
+The second medium, small, in the kitchen. Its job is to answer one question before the other three are made: **does building feel different here?** How it works is in [`HOUSE.md`](HOUSE.md) section 10.
+
+**Choices made while building (all Mark's to change):**
+- **Cloth wants the opposite of paper.** In the wall, chambers that touch hold each other up. In the drawer, every hole close by weakens a pocket, so you spread out.
+- **Deep in the pile is warm but squeezed hardest.** Eggs hatch up to 2.6 times as fast there, and the pocket needs three stitches instead of one.
+- **The drawer isn't given to you.** You raise a young queen at home (5 crumbs, 12 ants) and walk her across the kitchen.
+- **The first squeeze spares her.** The second doesn't. Losing her never ends the game: another can be raised after a wait.
+- **Eggs cost 2 crumbs there.** Minders hatched there stay; Runners and Chewers walk home.
+- Everyone can lay out, stitch and brace from the first visit. Nothing is behind a tree yet (that's H3).
+- Saves from builds 86 and 87 carry on, without a drawer until you found one.
+
+**The numbers** (a bot, 10 runs each, all with the same well-built wall):
+
+| The drawer | Ants at the end | Young queen kept | Pockets' ants squeezed |
+|---|---|---|---|
+| none | 34 | – | – |
+| pockets spread out, stitched | 39 to 41 | every time | 0 |
+| deep in the pile, stitched | 40 to 41 | every time | 0 |
+| packed together, one stitch each | 35 | 0 to 1 in 10 | 1.3 to 2.4 |
+| spread out, no stitches | 34 | never | 3.7 |
+
+So the habit that works in paper (pack them together) fails in cloth, and the drawer is worth having only if you learn its rule. **Still gentle:** no colony was lost, and **Brace!** rarely decides anything for a careful builder. It rescues a careless one.
+
 ## Dec 23: build 87, the wall: building in paper (slice H2)
 
 Mark approved the mediums plan and its order: "Yeah, let's follow what you're saying and do it." This is the first medium. How it works is in [`HOUSE.md`](HOUSE.md) section 10.

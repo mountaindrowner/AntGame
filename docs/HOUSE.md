@@ -1,6 +1,6 @@
 # Phase 2: the house (plan, second draft)
 
-**Status:** a plan. Slices H1 and H2 are built (builds 86 and 87, section 10); the rest isn't. It replaces the first draft (Dec 23), which kept the yard running and carried its tree indoors. All numbers are first guesses, Mark's to tune.
+**Status:** a plan. Slices H1, H2 and H2b are built (builds 86 to 88, section 10); the rest isn't. It replaces the first draft (Dec 23), which kept the yard running and carried its tree indoors. All numbers are first guesses, Mark's to tune.
 
 **Asked** (Mark, Dec 23):
 - "The moment you enter the next phase you leave the outside and the game takes you into a totally new direction and colony inside. Basically your colony starts to evolve."
@@ -294,7 +294,7 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 |---|---|
 | **H1. The first night** (built, build 86) | the crossing, the dark kitchen, hiding and light, the slipper and sponge, Scatter, Runners, Notice |
 | **H2. The wall** (built, build 87) | the shared nest grid and the first medium, **paper**: hanging, weight, damp; Chewers and Minders, Move! |
-| **H2b. The drawer** | the second medium, **cloth**, small, in the kitchen's tea-towel drawer; budding. *Test: does building feel different here?* |
+| **H2b. The drawer** (built, build 88) | the second medium, **cloth**, small, in the kitchen's tea-towel drawer; budding. *Test: does building feel different here?* |
 | **H3. Lessons** | the tree (Lessons, and the paper and cloth crafts), Tasters, bait and caulk, the people's memory |
 | **H4. The kitchen falls** | nuisances, the parry, the Roach Matriarch, **moult 1**. *Act 1 complete: a real test of the whole idea* |
 | **H5. The dog** | his nose, False Trail, the living room, the sofa as a full cloth nest, the Roomba, **moult 2** |
@@ -312,6 +312,13 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 - **The threat:** Slippers finds the crack on the first evening and pokes a knitting needle through it. It reaches the lower part of the left bay. The first hit tears a chamber, the second brings it down. **Move!** gets everyone clear; with a Bolt-hole, the eggs come too. The queen is spared the first time only.
 - **Noise:** chewing low down while someone is in the room raises Notice. Hush (the same as Scatter) stops it.
 - **Left out:** crafts, water as a material, a second nest.
+
+**The drawer as built (H2b).** After the first breakfast, stand at home and press **Young queen** (5 crumbs, needs 12 ants). She and up to five workers follow you to the drawer under the counter, by the fridge: a tea towel hangs out of it. Press **The drawer** (V) to see inside.
+- **Hollow, don't hang.** The drawer is full of towels. You place a pocket and the ants tease it out, which gives lint.
+- **The squeeze.** Someone uses the drawer at breakfast, at dinner and for drying up. When it shuts, a pocket stays open only if it has enough stitches: one by the wood, two a little way in, three deep in the pile, and one more for every hole close by. The label shows stitches against need, such as 1 / 2.
+- **Stitch it** costs 2 lint. **Brace!** (M) sends the ants to hold the weakest pockets: two ants are worth a stitch.
+- **If it closes,** its eggs are crushed and half the ants in it die. The rest open it again.
+- **Four pockets:** Young queen's pocket, Lint nursery (eggs; the deeper, the faster), Fold (beds for 8), Pulled thread (4 lint, but one more hole).
 
 **The biggest risks:**
 - **Hiding has to be fun, not waiting.** H1 exists to find that out cheaply.

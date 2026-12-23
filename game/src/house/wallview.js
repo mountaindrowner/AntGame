@@ -8,9 +8,11 @@ import { antGeometry, FOOT, WALK_FRAMES } from '../render/models/creatures.js';
 import { disposeTree } from '../render/dispose.js';
 import { combs, contacts, CRACK, damp, done, fixAt, FLOOR, middle, N, needleTip, NH, NW, ROOMS } from './nest.js';
 
-const C = 2, ANT = 2.1 / 16, DEEP = 4.2, W = NW * C, H = NH * C, X = (x) => x * C, Y = (y) => -y * C;
-const v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), UP = new THREE.Vector3(0, 1, 0), FRONT = new THREE.Vector3(0, 0, 1), c1 = new THREE.Color();
-const lerp = (a, b, k) => a + (b - a) * k, hash = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+export const C = 2, ANT = 2.1 / 16, DEEP = 4.2;
+export const X = (x) => x * C, Y = (y) => -y * C, hash = (i) => { const q = Math.sin(i * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
+const W = NW * C, H = NH * C;
+const v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), UP = new THREE.Vector3(0, 1, 0), FRONT = new THREE.Vector3(0, 0, 1);
+const lerp = (a, b, k) => a + (b - a) * k;
 
 const lath = () => canvasTexture(256, 256, (g) => { const r = rng(3), n = noise2(8); g.fillStyle = '#1c130d'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 4; i++) { const y = i * 64; g.fillStyle = ['#5a3f28', '#634730', '#553a24', '#5e432b'][i]; g.fillRect(0, y + 3, 256, 44); g.fillStyle = 'rgba(30,16,6,0.4)'; for (let k = 0; k < 14; k++) g.fillRect(r() * 256, y + 5 + r() * 38, 30 + r() * 90, 1 + r()); g.fillStyle = 'rgba(255,220,170,0.09)'; g.fillRect(0, y + 3, 256, 3);
@@ -19,9 +21,29 @@ const grain = (a, b) => canvasTexture(64, 256, (g) => { const r = rng(6); g.fill
 // Chewed newspaper: pale bands laid one on another, with a word showing here and there.
 const carton = (dark) => canvasTexture(128, 128, (g) => { const r = rng(dark ? 12 : 4), T = dark ? ['#5e5646', '#6a6150', '#544c3e'] : ['#c9bd9e', '#b5a888', '#d8cdb0', '#a39677']; g.fillStyle = T[0]; g.fillRect(0, 0, 128, 128); for (let y = -8; y < 136; y += 7) { g.strokeStyle = T[Math.floor(r() * T.length)]; g.lineWidth = 7; g.beginPath(); for (let x = 0; x <= 128; x += 8) g.lineTo(x, y + Math.sin(x / 128 * Math.PI * 4 + y) * 2.5); g.stroke(); g.strokeStyle = 'rgba(50,38,20,0.35)'; g.lineWidth = 1; g.stroke(); } g.fillStyle = dark ? 'rgba(20,16,10,0.5)' : 'rgba(40,34,26,0.55)'; g.font = 'bold 11px serif'; const w = ['GLOW', 'yard', 'ants', 'STRANGE', 'local', 'the', 'odd']; for (let i = 0; i < 9; i++) { g.save(); g.translate(r() * 110, r() * 120); g.rotate((r() - 0.5) * 1.2); g.fillText(w[i % w.length], 0, 0); g.restore(); } }, { repeat: [1 / 9, 1 / 9] });
 
-export class WallView {
+// What every nest view shares: the side-on camera, dragging, picking a cell, and puffs of dust. `w`, `h` in units.
+export class NestView {
+  constructor(w, h, bg) {
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(bg); this.camera = new THREE.PerspectiveCamera(32, 1, 1, 400); this.w = w; this.h = h;
+    this.cam = { x: w / 2, y: -h / 2, zoom: 1 }; this.t = 0; this.shake = 0; this.puffs = []; this.target = new THREE.Vector3(w / 2, -h / 2, 0); this.ray = new THREE.Raycaster();
+  }
+  dispose() { disposeTree(this.scene); }
+  puff(cx, cy, n, r = 1, c = '#c8bda0') { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 2 + Math.random() * 5; this.puffs.push({ x: X(cx) + Math.cos(a) * r, y: Y(cy) + Math.sin(a) * r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.5 + Math.random() * 0.6, s: 0.4 + Math.random() * 0.6, c }); } if (this.puffs.length > 120) this.puffs.splice(0, 40); }
+  // The camera: the whole nest if it fits, or drag about.
+  frame(dt, aspect, insets) {
+    const cam = this.camera, W = this.w, H = this.h, vf = cam.fov * Math.PI / 180, ins = insets || { top: 0, bottom: 0, h: 1 }, free = Math.max(0.35, 1 - (ins.top + ins.bottom) / ins.h), tall = (H + 2.5) / free / this.cam.zoom, D = tall / 2 / Math.tan(vf / 2), wide = tall * aspect, hw = Math.max(0, (W + 3 - wide) / 2), hh = Math.max(0, (H + 2 - tall * free) / 2);
+    this.cam.x = Math.max(W / 2 - hw, Math.min(W / 2 + hw, this.cam.x)); this.cam.y = Math.max(-H / 2 - hh, Math.min(-H / 2 + hh, this.cam.y)); const off = (ins.top - ins.bottom) / 2 / ins.h * tall; this.target.lerp(v3.set(this.cam.x, this.cam.y + off, 0), this.camInit ? 1 - Math.exp(-dt * 12) : 1); this.camInit = true; this.per = tall / ins.h;
+    cam.aspect = aspect; cam.position.set(this.target.x, this.target.y + D * 0.05, D + 3); cam.lookAt(this.target.x, this.target.y, 1.5); if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 1.6); cam.position.x += (Math.random() - 0.5) * this.shake; cam.position.y += (Math.random() - 0.5) * this.shake; } cam.far = D * 2 + 60; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  }
+  drag(dx, dy) { this.cam.x -= dx * this.per; this.cam.y += dy * this.per; }
+  // The cell under the pointer (fractional), on the plane through the chambers' fronts.
+  pick(nx, ny) { this.ray.setFromCamera({ x: nx, y: ny }, this.camera); const r = this.ray.ray, k = (DEEP - r.origin.z) / r.direction.z; return { x: (r.origin.x + r.direction.x * k) / C, y: -(r.origin.y + r.direction.y * k) / C }; }
+  project(x, y) { v3.set(X(x), Y(y), DEEP).project(this.camera); return { x: v3.x, y: v3.y }; }
+}
+
+export class WallView extends NestView {
   constructor() {
-    const sc = (this.scene = new THREE.Scene()); sc.background = new THREE.Color('#050406'); this.camera = new THREE.PerspectiveCamera(32, 1, 1, 400);
+    super(W, H, '#050406'); const sc = this.scene;
     this.hemi = new THREE.HemisphereLight('#a8b0e0', '#4a3828', 1.5); this.sun = new THREE.DirectionalLight('#ffe6c0', 1.5); this.sun.position.set(-20, 30, 50); sc.add(this.hemi, this.sun);
     const pt = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.3); l.position.set(x, y, z); sc.add(l); return l; };
     this.pt = { crack: pt('#ffd890', 0, 30, X(CRACK.x), Y(NH) + 2, 4), hot: pt('#ff9a5a', 16, 17, X(8.5), Y(8), 7), hot2: pt('#ff9a5a', 14, 15, X(8.5), Y(2), 7) };
@@ -49,9 +71,7 @@ export class WallView {
     this.pick_ = new THREE.LineSegments(new THREE.EdgesGeometry(box(1, 1, 1)), new THREE.LineBasicMaterial({ color: '#ffd34d' })); this.pick_.visible = false; sc.add(this.pick_);
     this.dyn = new THREE.Group(); sc.add(this.dyn); this.crowd = new Crowd(this.dyn, psx({ vertexColors: true })); this.stuff = new Crowd(this.dyn, psx({})); this.soft = new Crowd(this.dyn, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false }));
     this.geo = { cube: box(0.62, 0.62, 0.62), egg: new THREE.SphereGeometry(0.42, 8, 6).scale(1.45, 1, 1), scrap: box(1.1, 0.12, 0.8), puff: new THREE.IcosahedronGeometry(1, 1), drop: new THREE.SphereGeometry(0.3, 8, 6), bead: new THREE.SphereGeometry(1, 14, 9), disc: new THREE.CircleGeometry(1, 14), ring: new THREE.RingGeometry(0.8, 1, 20), pulp: new THREE.DodecahedronGeometry(0.8, 0) };
-    this.cam = { x: W / 2, y: -H / 2, zoom: 1 }; this.t = 0; this.shake = 0; this.puffs = []; this.target = new THREE.Vector3(W / 2, -H / 2, 0); this.ray = new THREE.Raycaster();
   }
-  dispose() { disposeTree(this.scene); }
   // One chamber's shell: an open-fronted paper pod, lumpy and layered.
   shell(k) {
     if (this.geoms[k]) return this.geoms[k]; const { w, h } = ROOMS[k], a = w * C / 2 - 0.06, b = h * C / 2 - 0.06, sd = k.length * 7 + w;
@@ -66,7 +86,6 @@ export class WallView {
     for (const [x, y, side, ix, iy] of contacts(r)) if (fixAt(x, y)) for (const z of [0.9, 2.6]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.9, 6), this.strand), cx = X((x + ix + 1) / 2) - g.position.x, cy = Y((y + iy + 1) / 2) - g.position.y; q.position.set(cx + (side === 1 ? 0 : (hash(ix + z) - 0.5) * 0.9), cy + (side === 1 ? (hash(iy + z) - 0.5) * 0.9 : 0), z); if (side === 1) q.rotation.z = Math.PI / 2; body.add(q); }
     this.scene.add(g); return { g, body, fr, k: r.k };
   }
-  puff(cx, cy, n, r = 1, c = '#c8bda0') { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 2 + Math.random() * 5; this.puffs.push({ x: X(cx) + Math.cos(a) * r, y: Y(cy) + Math.sin(a) * r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, d: 0.5 + Math.random() * 0.6, s: 0.4 + Math.random() * 0.6, c }); } if (this.puffs.length > 120) this.puffs.splice(0, 40); }
   crash(cx, cy) { for (let i = 0; i < 9; i++) this.fallers.push({ x: X(cx) + (Math.random() - 0.5) * 5, y: Y(cy) + (Math.random() - 0.5) * 3, vx: (Math.random() - 0.5) * 7, vy: 3 * Math.random(), r: Math.random() * 6, w: (Math.random() - 0.5) * 12, s: 0.8 + Math.random() * 1.1, t: 0 }); this.puff(cx, cy, 12, 2); }
 
   // `ui`: { ghost: {k, x, y, why, tight, low} or null, sel: a chamber's id, warn }
@@ -101,15 +120,7 @@ export class WallView {
     // ---- the chamber being placed, or picked ----
     const g = ui.ghost; this.ghost.visible = !!g; if (g) { const R = ROOMS[g.k]; this.ghost.position.set(X(g.x) + R.w * C / 2, Y(g.y) - R.h * C / 2, DEEP / 2); this.ghostBox.scale.set(R.w * C - 0.1, R.h * C - 0.1, DEEP); this.ghostM.color.set(g.why ? '#ff5a4a' : g.tight ? '#ffc04a' : '#7dff9a'); this.ghostM.opacity = 0.34 + 0.1 * Math.sin(t * 6); }
     const sel = ui.sel && n.rooms.find((r) => r.id === ui.sel); this.pick_.visible = !!sel; if (sel) { const R = ROOMS[sel.k]; this.pick_.position.set(X(sel.x) + R.w * C / 2, Y(sel.y) - R.h * C / 2, DEEP / 2); this.pick_.scale.set(R.w * C + 0.3, R.h * C + 0.3, DEEP + 0.4); }
-    // ---- camera: the whole wall if it fits, or drag about ----
-    const cam = this.camera, vf = cam.fov * Math.PI / 180, ins = insets || { top: 0, bottom: 0, h: 1 }, free = Math.max(0.35, 1 - (ins.top + ins.bottom) / ins.h), tall = (H + 2.5) / free / this.cam.zoom, D = tall / 2 / Math.tan(vf / 2), wide = tall * aspect, hw = Math.max(0, (W + 3 - wide) / 2), hh = Math.max(0, (H + 2 - tall * free) / 2);
-    this.cam.x = Math.max(W / 2 - hw, Math.min(W / 2 + hw, this.cam.x)); this.cam.y = Math.max(-H / 2 - hh, Math.min(-H / 2 + hh, this.cam.y)); const off = (ins.top - ins.bottom) / 2 / ins.h * tall; this.target.lerp(v3.set(this.cam.x, this.cam.y + off, 0), this.camInit ? 1 - Math.exp(-dt * 12) : 1); this.camInit = true; this.per = tall / ins.h;
-    cam.aspect = aspect; cam.position.set(this.target.x, this.target.y + D * 0.05, D + 3); cam.lookAt(this.target.x, this.target.y, 1.5); if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt * 1.6); cam.position.x += (Math.random() - 0.5) * this.shake; cam.position.y += (Math.random() - 0.5) * this.shake; } cam.far = D * 2 + 60; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    this.combs = combs(s); c1.set('#fff');
+    this.frame(dt, aspect, insets); this.combs = combs(s);
   }
-  drag(dx, dy) { this.cam.x -= dx * this.per; this.cam.y += dy * this.per; }
-  // The cell under the pointer (fractional), on the plane through the chambers' middles.
-  pick(nx, ny) { this.ray.setFromCamera({ x: nx, y: ny }, this.camera); const r = this.ray.ray, k = (DEEP - r.origin.z) / r.direction.z; return { x: (r.origin.x + r.direction.x * k) / C, y: -(r.origin.y + r.direction.y * k) / C }; }
-  project(x, y) { v3.set(X(x), Y(y), DEEP).project(this.camera); return { x: v3.x, y: v3.y }; }
 }
-const KIND = { runner: '#8a4a2c', chewer: '#c8903a', minder: '#d8b0a0', queen: '#c8603a' };
+export const KIND = { runner: '#8a4a2c', chewer: '#c8903a', minder: '#d8b0a0', queen: '#c8603a', princess: '#e0905a' };

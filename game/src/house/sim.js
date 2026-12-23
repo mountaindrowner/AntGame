@@ -1,6 +1,7 @@
 // The house, slice H1: the first night in the kitchen (docs/HOUSE.md). Rules only: no DOM, no renderer. It shares
 // nothing with the yard's sim. Positions are in tiles, times in seconds; tick(s, dt) moves everything on.
 import { beginNeedle, cap, eggCost, newNest, nestSpot, tickNest, warmth } from './nest.js';
+import * as C from './cloth.js';
 import { ahead, BLOCKS, CELLAR, clear, DOOR, field, FOODS, H, HALL, HOME, idx, LAIR, makeGrid, open, W } from './map.js';
 
 export const K = {
@@ -15,7 +16,7 @@ export const K = {
 };
 export const PHASES = ['night', 'morning', 'day', 'evening'];
 
-let grid = null;
+let grid = null, denF = null;
 export const theGrid = () => grid || (grid = makeGrid());
 const rnd = (a, b) => a + Math.random() * (b - a);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -28,10 +29,10 @@ function mkAnt(s, state, x, y, kind = 'runner') { const a = { id: s.nextId++, ki
 
 export function create() {
   const s = { v: 1, t: 0, phase: 'enter', phaseT: 0, nightN: 1, settled: false, ants: [], nextId: 1, you: 0, queen: 0,
-    foods: FOODS.map((f, i) => ({ id: i + 1, ...f, max: f.amt })), nextFood: FOODS.length + 1, trails: [], rec: null, nest: newNest(),
+    foods: FOODS.map((f, i) => ({ id: i + 1, ...f, max: f.amt })), nextFood: FOODS.length + 1, trails: [], rec: null, nest: newNest(), drawer: null, budT: 0,
     crumbs: 0, eggs: [], forage: true, outT: 0, scatter: null, scatterCd: 0, tx: null, ty: null, crumbPath: [],
     light: false, visit: null, plan: [], notice: 0, noticeOn: false, msg: '', ev: [], goal: 'cross', tut: {},
-    stats: { stepped: 0, swept: 0, hatched: 0, stored: 0, scrap: 0, rooms: 0, poked: 0, needled: 0, spotted: 0, visits: 0 }, over: null, ending: null, respawnT: 0 };
+    stats: { stepped: 0, swept: 0, hatched: 0, stored: 0, scrap: 0, rooms: 0, poked: 0, needled: 0, squeezed: 0, spotted: 0, visits: 0 }, over: null, ending: null, respawnT: 0 };
   const you = mkAnt(s, 'you', DOOR.x, DOOR.y + 4, 'you'); s.you = you.id;
   const q = mkAnt(s, 'follow', DOOR.x, DOOR.y + 7, 'queen'); s.queen = q.id;
   for (let i = 0; i < 12; i++) mkAnt(s, 'follow', DOOR.x + rnd(-3, 3), DOOR.y + 6 + i * 0.5);
@@ -39,8 +40,8 @@ export function create() {
 }
 export const you = (s) => s.ants.find((a) => a.id === s.you) || null;
 export const queen = (s) => s.ants.find((a) => a.id === s.queen) || null;
-export const isOut = (a) => a.state !== 'home' && a.state !== 'dead';
-export const counts = (s) => { let home = 0, out = 0, lost = 0, crew = 0; for (const a of s.ants) { if (a.kind === 'queen' || a.state === 'dead') continue; if (a.state === 'home') home++; else { out++; if (a.state === 'lost') lost++; if (a.state === 'follow') crew++; } } return { home, out, lost, crew, all: home + out }; };
+export const isOut = (a) => a.state !== 'home' && a.state !== 'den' && a.state !== 'dead';
+export const counts = (s) => { let home = 0, out = 0, lost = 0, crew = 0, den = 0; for (const a of s.ants) { if (a.kind === 'queen' || a.kind === 'princess' || a.state === 'dead') continue; if (a.state === 'home') home++; else if (a.state === 'den') den++; else { out++; if (a.state === 'lost') lost++; if (a.state === 'follow') crew++; } } return { home, out, lost, crew, den, all: home + out + den }; };
 const say = (s, k, text, x, y) => { s.ev.push({ k, text, x, y }); };
 
 // ---- your orders ----
@@ -51,6 +52,8 @@ export function act(s) {
   const a = you(s); if (!a || s.phase === 'enter') return false;
   if (a.carry) { drop(s, a); say(s, 'drop', '', a.x, a.y); return true; }
   if (!s.settled) return false;
+  if (buds(s).length && near(a, HOME, K.home + 1.5)) { unbud(s); return true; }
+  if (canBud(s)) return !budLock(s) && bud(s);
   const f = foodNear(s); if (!f) return false;
   f.amt--; a.carry = f.type; s.rec = { food: f.id, pts: [[f.x, f.y], [a.x, a.y]] }; say(s, 'pickup', '', a.x, a.y);
   return true;
@@ -64,8 +67,32 @@ export function scatter(s) {
 }
 function regroup(s) { s.scatter = null; say(s, 'regroup'); }
 export function setForage(s, on) { s.forage = on; say(s, on ? 'forageOn' : 'forageOff'); }
-export function eggLock(s) { const c = cap(s), k = eggCost(s); return !s.settled ? 'The queen needs a home first.' : s.eggs.length >= c.eggs ? 'No room for more eggs. Hang a Nursery.' : counts(s).all + s.eggs.length >= c.ants ? 'No beds left. Hang a Roost.' : s.crumbs < k ? `Needs ${k} crumbs.` : ''; }
+export function eggLock(s) { const c = cap(s), k = eggCost(s); return !s.settled ? 'The queen needs a home first.' : s.eggs.length >= c.eggs ? 'No room for more eggs. Hang a Nursery.' : counts(s).all + allEggs(s) >= c.ants ? 'No beds left. Hang a Roost.' : s.crumbs < k ? `Needs ${k} crumbs.` : ''; }
 export function layEgg(s, kind = 'runner') { if (eggLock(s)) return false; s.crumbs -= eggCost(s); s.eggs.push({ t: 0, kind }); say(s, 'egg', kind); return true; }
+const allEggs = (s) => s.eggs.length + (s.drawer ? s.drawer.eggs.length : 0);
+// ---- a second nest: a young queen and a few workers follow you to the tea-towel drawer ----
+export const princess = (s) => s.ants.find((a) => a.kind === 'princess' && a.state !== 'dead') || null;
+export const buds = (s) => s.ants.filter((a) => a.bud && a.state !== 'dead');
+export const canBud = (s) => { const a = you(s); return !!(a && !a.carry && s.settled && near(a, HOME, K.home + 1.5) && s.tut.bud && !princess(s)); };
+export const budLock = (s) => (s.budT > 0 ? 'The next young queen isn’t ready yet.' : s.crumbs < C.N.bud ? `Raising a young queen takes ${C.N.bud} crumbs.` : counts(s).all < C.N.minCrowd ? `The colony is too small to share. It takes ${C.N.minCrowd} ants.` : '');
+function bud(s) {
+  s.crumbs -= C.N.bud; s.crumbPath = []; const q = mkAnt(s, 'follow', HOME.x + 0.5, HOME.y, 'princess'); q.bud = true;
+  const L = s.ants.filter((a) => a.state === 'home' && a.kind === 'minder').slice(0, 2); const R = s.ants.filter((a) => a.kind === 'runner' && !a.carry && (a.state === 'home' || a.state === 'out' || a.state === 'follow')).sort((a, b) => dist(a, HOME) - dist(b, HOME)); L.push(...R.slice(0, C.N.guards - L.length)); // (runners on their way out turn back to join)
+  for (const a of L) { if (a.state === 'home') { a.x = HOME.x + rnd(0, 0.8); a.y = HOME.y + rnd(-0.8, 0.8); } a.state = 'follow'; a.bud = true; a.trail = null; a.job = null; a.n = null; }
+  say(s, 'bud', '', HOME.x, HOME.y); return true;
+}
+function unbud(s) { for (const a of buds(s)) { a.bud = false; if (a.kind === 'princess') { s.ants = s.ants.filter((q) => q !== a); s.crumbs = Math.min(cap(s).crumbs, s.crumbs + C.N.bud); } else goHome(s, a); } say(s, 'unbud'); }
+function tickBud(s, dt) {
+  s.budT = Math.max(0, s.budT - dt); const L = buds(s); if (!L.length) return; const q = L.find((a) => a.kind === 'princess');
+  if (!q) { for (const a of L) a.bud = false; s.budT = 40; say(s, 'princessLost'); return; }
+  if (q.state === 'follow' && near(q, C.SPOT, 5)) { const again = !!s.drawer; if (!again) s.drawer = C.newDrawer(); for (const a of L) if (near(a, C.SPOT, 8)) moveIn(a); else { a.bud = false; a.state = 'walk'; a.den = true; } if (s.goal === 'bud') s.goal = 'cloth'; if (!s.visit && s.phaseT < K[s.phase] - 20) s.plan = [{ at: s.phaseT + 42, who: 'slippers', route: 'dry' }, ...s.plan.filter((p) => p.at > s.phaseT + 80)]; say(s, 'founded', '', C.SPOT.x, C.SPOT.y); }
+}
+function moveIn(a) { a.bud = false; a.state = 'den'; a.trail = null; a.job = null; a.idle = null; a.n = C.spot(); a.x = C.SPOT.x; a.y = C.SPOT.y; }
+export function denLock(s) { const d = s.drawer, k = C.N.egg; return !d ? 'No nest there yet.' : !C.princess(s) ? 'There’s no queen in the drawer.' : d.eggs.length >= C.eggRoom(d) ? 'No room for more eggs. Hollow out a nursery.' : counts(s).all + allEggs(s) >= cap(s).ants ? 'No beds left. Hang a Roost, or hollow out a Fold.' : s.crumbs < k ? `Needs ${k} crumbs.` : ''; }
+export function denEgg(s, kind = 'runner') { if (denLock(s)) return false; s.crumbs -= C.N.egg; s.drawer.eggs.push({ t: 0, kind }); say(s, 'denEgg', kind); return true; }
+export function setBrace(s, on) { s.drawer.brace = on; say(s, on ? 'braceOn' : 'braceOff'); }
+// Hatched in the drawer: Minders stay, everyone else sets off for the wall.
+const DEN_BORN = (s) => ({ time: K.hatch, born: (kind) => { const a = mkAnt(s, 'den', C.SPOT.x, C.SPOT.y, kind); a.n = C.spot(); s.stats.hatched++; if (kind !== 'minder') { a.state = 'walk'; a.n = null; } say(s, 'denHatch', kind, C.SPOT.x, C.SPOT.y); } });
 export function setMove(s, on) { s.nest.move = on; say(s, on ? 'moveOn' : 'moveOff'); }
 
 // ---- moving ----
@@ -97,8 +124,8 @@ function tickAnts(s, dt) {
     a.moved = false;
     if (a.state === 'dead') { a.deadT = (a.deadT || 0) + dt; continue; }
     if (a.state === 'you') { tickYou(s, a, dt); continue; }
-    if (a.state === 'home') continue;
-    const v = (a.kind === 'queen' ? K.queen : K.runner) * a.spd;
+    if (a.state === 'home' || a.state === 'den') continue;
+    const v = (a.kind === 'queen' || a.kind === 'princess' ? K.queen : K.runner) * a.spd;
     // Scattered: to the nearest shade, then a little further in, and still.
     if (s.scatter && s.phase !== 'enter') {
       const deep = g.toShade[idx(a.x, a.y)] === 0;
@@ -107,12 +134,14 @@ function tickAnts(s, dt) {
       continue;
     }
     a.tuck = null;
+    if (a.state === 'walk' && a.den) { if (!denF) denF = field(g, [idx(C.SPOT.x, C.SPOT.y)]); if (down(a, denF, v, dt) || near(a, C.SPOT, 2)) { a.den = false; moveIn(a); } continue; }
+    if (a.state === 'walk') { if (down(a, g.toHome, v, dt) || Math.hypot(a.x - HOME.x, a.y - HOME.y) < K.home) goHome(s, a); continue; }
     if (a.state === 'follow') {
       rank++; if (!me) continue;
-      const L = s.crumbPath, back = Math.max(0, L.length - 1 - Math.round(2 + rank * 0.9)), p = L[back] || [me.x, me.y], d = Math.hypot(p[0] - a.x, p[1] - a.y);
+      const L = s.crumbPath, back = Math.max(0, L.length - 1 - Math.round(a.kind === 'princess' ? 2 : 2 + rank * 0.9)), p = L[back] || [me.x, me.y], d = Math.hypot(p[0] - a.x, p[1] - a.y);
       if (d > 14 || !clear(g, a.x, a.y, p[0], p[1])) { if (!s.ff || s.t - s.fft > 0.4) { s.ff = field(g, [nearestOpen(me.x, me.y)]); s.fft = s.t; } down(a, s.ff, v * 1.15, dt); }
       else if (d > 0.7) walkTo(a, p[0] + a.j * 0.7, p[1] + a.j * 0.5, v * (d > 4 ? 1.25 : 1), dt);
-      if (s.settled && Math.hypot(a.x - HOME.x, a.y - HOME.y) < K.home) goHome(s, a);
+      if (s.settled && !a.bud && Math.hypot(a.x - HOME.x, a.y - HOME.y) < K.home) goHome(s, a);
     } else if (a.state === 'lost') {
       if ((a.lt = (a.lt || 0) - dt) < 0) { a.lt = rnd(0.8, 2.5); a.lx = a.x + rnd(-2, 2); a.ly = a.y + rnd(-2, 2); }
       if (a.lx != null && Math.random() < 0.6 && clear(g, a.x, a.y, a.lx, a.ly)) walkTo(a, a.lx, a.ly, v * 0.35, dt);
@@ -183,27 +212,29 @@ const P = (x, y, wait = 0, act = '') => ({ x, y, wait, act });
 // Where they go. (Bodies keep to open floor; toes may poke under a cabinet, where you're safe.)
 const ROUTES = {
   snack: () => [P(150, 50), P(96, 54), P(60, 72, 3), P(98, 48), P(132, 46, 4, 'fridge'), P(152, 40), P(CELLAR.x, 20)],
-  water: () => [P(150, 50), P(100, 46), P(46, 42, 5, 'sink'), P(104, 48), P(152, 52), P(HALL.x, HALL.y)],
+  water: (s) => [P(150, 50), P(100, 46), P(46, 42, 5, 'sink'), ...(s && s.drawer ? [P(101, 42, 7, 'drawer')] : []), P(104, 48), P(152, 52), P(HALL.x, HALL.y)],
   poke: () => [P(158, 24), P(150, 44), P(100, 48, 2), P(56, 58, 3, 'look'), P(40, 92, 3, 'look'), P(84, 100), P(140, 100, 1.5), P(156, 60), P(CELLAR.x, 20)],
-  breakfast: () => [P(152, 52), P(130, 46, 4, 'fridge'), P(100, 42, 5, 'counter'), P(60, 50), P(76, 92), P(107, 98, 17, 'sit'), P(70, 88), P(44, 44, 3, 'wipe'), P(100, 46), P(152, 52), P(HALL.x, HALL.y)],
+  breakfast: () => [P(152, 52), P(130, 46, 4, 'fridge'), P(100, 42, 7, 'drawer'), P(60, 50), P(76, 92), P(107, 98, 17, 'sit'), P(70, 88), P(44, 44, 3, 'wipe'), P(100, 46), P(152, 52), P(HALL.x, HALL.y)],
   pass: () => [P(152, 56), P(110, 48), P(40, 88, 1.5, 'look'), P(40, 106, 2), P(70, 92), P(110, 48), P(HALL.x, HALL.y)],
-  dinner: () => [P(152, 52), P(78, 42, 9, 'counter'), P(130, 46, 3, 'fridge'), P(70, 54), P(76, 92), P(107, 98, 20, 'sit'), P(60, 70), P(42, 44, 4, 'wipe'), P(100, 46), P(152, 52), P(HALL.x, HALL.y)],
+  dinner: () => [P(152, 52), P(78, 42, 9, 'counter'), P(101, 42, 7, 'drawer'), P(130, 46, 3, 'fridge'), P(70, 54), P(76, 92), P(107, 98, 20, 'sit'), P(60, 70), P(42, 44, 4, 'wipe'), P(100, 46), P(152, 52), P(HALL.x, HALL.y)],
+  dry: () => [P(152, 52), P(101, 42, 7, 'drawer'), P(60, 46, 6, 'sink'), P(101, 42, 7, 'drawer'), P(150, 52), P(HALL.x, HALL.y)], // (the washing-up)
 };
-const DOOR_OF = { snack: HALL, water: HALL, poke: CELLAR, breakfast: HALL, pass: HALL, dinner: HALL };
+const DOOR_OF = { dry: HALL, snack: HALL, water: HALL, poke: CELLAR, breakfast: HALL, pass: HALL, dinner: HALL };
 
 // What's coming this phase. The more they've noticed, the more often someone looks in.
 function planPhase(s) {
   const more = Math.floor(s.notice / 25);
   if (s.phase === 'night') { const n = 1 + (s.nightN > 1 ? 1 : 0) + more, out = []; for (let i = 0; i < n; i++) out.push({ at: 55 + (i + rnd(0.2, 0.7)) * (K.night - 75) / n, who: i % 2 ? 'slippers' : 'professor', route: i % 2 ? 'water' : 'poke' }); return out; }
   if (s.phase === 'morning') return [{ at: 9, who: 'slippers', route: 'breakfast' }];
+  if (s.phase === 'day' && s.drawer) return [{ at: 24, who: 'slippers', route: 'dry' }];
   if (s.phase === 'day') return more ? [{ at: 22, who: 'professor', route: 'poke' }] : [];
   return [{ at: 8, who: 'slippers', route: 'dinner' }];
 }
 export function startVisit(s, who, route) {
   const from = DOOR_OF[route];
-  s.visit = { who, route, st: 'coming', t: 0, warn: s.tut.visit ? K.warn - Math.min(2, s.notice / 40) : K.warn + 3, from: { ...from }, path: ROUTES[route](), i: 0, x: from.x, y: from.y, yaw: from === HALL ? Math.PI : Math.PI / 2, feet: null, swing: null, side: 0, wait: 0, eye: 0, seen: 0, stomp: null, hand: null, chase: null, spotted: 0 };
+  s.visit = { who, route, st: 'coming', t: 0, warn: s.tut.visit ? K.warn - Math.min(2, s.notice / 40) : K.warn + 3, from: { ...from }, path: ROUTES[route](s), i: 0, x: from.x, y: from.y, yaw: from === HALL ? Math.PI : Math.PI / 2, feet: null, swing: null, side: 0, wait: 0, eye: 0, seen: 0, stomp: null, hand: null, chase: null, spotted: 0 };
   // She's seen where you go in: at the end of her visit she pokes about in the crack. Always once, on the first evening.
-  if (who === 'slippers' && route !== 'water' && s.settled && s.poked !== s.nightN * 10 + PHASES.indexOf(s.phase) && ((route === 'dinner' && !s.tut.needle) || s.notice >= 35)) { s.poked = s.nightN * 10 + PHASES.indexOf(s.phase); s.visit.path.splice(-3, 0, P(20, 44, 15, 'needle')); }
+  if (who === 'slippers' && route !== 'water' && route !== 'dry' && s.settled && s.poked !== s.nightN * 10 + PHASES.indexOf(s.phase) && ((route === 'dinner' && !s.tut.needle) || s.notice >= 35)) { s.poked = s.nightN * 10 + PHASES.indexOf(s.phase); s.visit.path.splice(-3, 0, P(20, 44, 15, 'needle')); }
   s.stats.visits++; say(s, 'coming', '', from.x, from.y);
 }
 const footAt = (x, y, yaw, side) => ({ x: x - Math.sin(yaw) * 5.6 * side, y: y + Math.cos(yaw) * 5.6 * side });
@@ -235,6 +266,7 @@ function tickVisit(s, dt) {
   if (!p) { s.visit = null; s.light = false; say(s, 'gone', '', v.x, v.y); if (s.scatter) regroup(s); s.tut.visit = true; return; }
   if (Math.hypot(p.x - v.x, p.y - v.y) > 1) return beginStep(v, p.x, p.y, 1);
   v.i++; v.wait = p.wait; v.busy = p.act;
+  if (p.act === 'drawer') C.beginSqueeze(s, say);
   if (p.act === 'needle') { s.tut.needle = true; s.stats.poked++; say(s, 'foundCrack', v.who, HOME.x, HOME.y); }
   if (v.poke && !v.poked) { v.poked = true; s.notice = Math.max(0, s.notice - 15); }
   if (p.act === 'fridge') dropFood(s, v.x + rnd(-10, 10), v.y + rnd(2, 10));
@@ -263,6 +295,7 @@ function land(s, f, k) {
 function kill(s, a, how) {
   if (a.state === 'dead') return; const was = a.state; a.state = 'dead'; a.deadT = 0; a.how = how; s.stats[how] = (s.stats[how] || 0) + 1; say(s, 'dead', how, a.x, a.y); a.n = null; a.job = null;
   if (a.carry) a.carry = null;
+  if (a.kind === 'princess' && was === 'den') { s.budT = 40; say(s, 'princessLost'); }
   if (a.kind === 'queen') { s.over = { why: how, t: s.t }; say(s, 'lost'); }
   else if (was === 'you') { s.rec = null; stop(s); s.respawnT = 1.6; say(s, 'youDied', how, a.x, a.y); }
 }
@@ -336,6 +369,9 @@ function tickStory(s, dt) {
   if (s.goal === 'nook' && s.nest.rooms.some((r) => r.k === 'nook' && r.done)) s.goal = 'store';
   if (s.goal === 'store' && s.stats.stored >= 12) s.goal = 'raise';
   if (s.goal === 'raise' && s.stats.hatched >= 4) s.goal = s.nightN > 1 ? 'comb' : s.phase === 'night' || s.phase === 'morning' ? 'morning' : 'comb';
+  if (s.goal === 'comb' && !s.tut.bud) { s.tut.bud = true; s.goal = 'bud'; }
+  if (s.goal === 'cloth' && s.drawer && C.done(s.drawer, 'nursery').length) s.goal = 'comb';
+  if ((s.goal === 'bud' || s.goal === 'cloth') && s.nightN > 1 && s.phase === 'night') s.goal = 'comb';
   if (s.goal === 'comb' && (built >= 6 || (s.nightN > 1 && built >= 4))) s.goal = 'lair';
   // The back of the fridge.
   if (near(a, LAIR, 9) && !s.ending) {
@@ -348,7 +384,7 @@ function walkTo2(q, dt) { const ty = DOOR.y - 8 + (q.kind === 'you' ? -4 : q.kin
 function respawn(s, dt) {
   if (you(s) && you(s).state !== 'dead') return; if ((s.respawnT -= dt) > 0 || s.over) return;
   const me = s.ants.find((a) => a.id === s.you), from = me || HOME;
-  const L = s.ants.filter((a) => a.kind !== 'queen' && a.kind !== 'you' && a.state !== 'dead').sort((a, b) => (a.kind !== 'runner') - (b.kind !== 'runner')); const near1 = L.filter((a) => a.state !== 'home').sort((a, b) => dist(a, from) - dist(b, from))[0], n = (!s.settled && near1) || L.find((a) => a.state === 'home') || near1;
+  const L = s.ants.filter((a) => a.kind !== 'queen' && a.kind !== 'princess' && !a.bud && a.state !== 'den' && a.kind !== 'you' && a.state !== 'dead').sort((a, b) => (a.kind !== 'runner') - (b.kind !== 'runner')); const near1 = L.filter((a) => a.state !== 'home').sort((a, b) => dist(a, from) - dist(b, from))[0], n = (!s.settled && near1) || L.find((a) => a.state === 'home') || near1;
   if (!n) { if (s.settled) { if (!s.spareT) s.spareT = 0; if ((s.spareT += dt) > 8) { s.spareT = 0; mkAnt(s, 'home', HOME.x, HOME.y); } } else s.over = { why: 'alone', t: s.t }; return; }
   if (me) me.kind = 'runner'; n.kind = 'you'; n.state = 'you'; n.trail = null; s.you = n.id; s.crumbPath = [[n.x, n.y]]; say(s, 'youAre', '', n.x, n.y);
 }
@@ -358,7 +394,7 @@ export function tick(s, dt) {
   if (s.ending) { s.ending.t += dt; s.t += dt; return; }
   s.t += dt; s.phaseT += dt; s.scatterCd = Math.max(0, s.scatterCd - dt);
   if (s.scatter) { s.scatter.t += dt; if (!s.visit && s.scatter.t > K.scatterDark) regroup(s); }
-  if (s.phase !== 'enter') { tickAnts(s, dt); tickVisit(s, dt); if (s.settled) { tickTrail(s); tickHome(s, dt); tickNest(s, dt, say, kill); } respawn(s, dt); }
+  if (s.phase !== 'enter') { tickAnts(s, dt); tickVisit(s, dt); if (s.settled) { tickTrail(s); tickHome(s, dt); tickNest(s, dt, say, kill); tickBud(s, dt); C.tickDrawer(s, dt, say, kill, DEN_BORN(s)); } respawn(s, dt); }
   tickStory(s, dt);
   if (s.ev.length > 200) s.ev.splice(0, s.ev.length - 200);
 }
