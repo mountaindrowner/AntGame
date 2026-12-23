@@ -276,7 +276,12 @@ function taskSpot(s, a, task){
     return s.nest.cells[nidx(x,y)] && reachable(s, x, y) ? [x, y] : (reachable(s, job.x, job.y) ? [job.x, job.y] : null);
   }
   const [x, y] = task.slice(1).split(',').map(Number);
-  if (k === 'f') return s.nest.cells[nidx(x,y)] && reachable(s, x, y) ? (isDugNeighbor(s, x, y) || [x, y]) : null;
+  if (k === 'f'){ // (bug sweep: stand on the shaft's side of the cell, never in the pocket the fill shuts off)
+    if (!s.nest.cells[nidx(x,y)] || !reachable(s, x, y)) return null;
+    const f0 = nestField(s, SHAFT, 0); let best = null, bd = Infinity;
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= NW || ny >= NH || !s.nest.cells[nidx(nx,ny)]) continue; const d = f0[nidx(nx,ny)]; if (d < bd){ bd = d; best = [nx, ny]; } }
+    return best || [x, y];
+  }
   // Dig or repair: stand on a dug cell next to it that the shaft can reach. (Build 47: it used to try only the
   // first dug neighbour, so a cave-in that cut the nest in two, or a fill order, could never be mended.)
   // A spot the builder itself can reach comes first, so one walled in on the far side digs its own way out.
@@ -299,6 +304,7 @@ export function builderTaskValid(s, a){
   if (!a.task || !taskExists(s, a.task)) return false;
   const spot = taskSpot(s, a, a.task); if (!spot) return false;
   if (a.task[0] !== 'j') a.taskCell = spot; // a neighbour may have opened up nearer
+  else { const J = readyJob(s), c0 = a.taskCell; if (J && !(c0 && ((c0[0] >= J.x0 && c0[0] < J.x0 + J.w && c0[1] >= J.y0 && c0[1] < J.y0 + J.h) || (c0[0] === J.x && c0[1] === J.y)))) a.taskCell = spot; } // (bug sweep: off to the room now first in line)
   return true;
 }
 // Build 83 (Mark: "builders take time… they don't respond to commands too quickly"): a tunnel is dug a cell at a
@@ -397,8 +403,9 @@ export function tickMaintenance(s, dt){
 }
 function collapse(s, lowest){
   const n = s.nest; const cands = []; let maxy = 0;
+  const under = new Set(); for (const a of s.ants) if (!a.team && (a.state === 'in' || a.state === 'build' || a.state === 'nest') && a.nx != null) under.add(Math.floor(a.nx) + ',' + Math.floor(a.ny)); // (bug sweep: never onto an ant)
   for (let y=1;y<NH;y++) for (let x=1;x<NW-1;x++) if (n.cells[nidx(x,y)] === 1) maxy = Math.max(maxy, y);
-  for (let y=2;y<NH;y++) for (let x=1;x<NW-1;x++){ if (n.cells[nidx(x,y)] !== 1 || soilTier(y) >= 3) continue; /* build 42: the deep never caves in */ if (lowest && y < maxy-2) continue; if (s.repairs.some(r => r.x===x && r.y===y)) continue; const adj = isDugNeighbor(s, x, y); if (!adj) continue; cands.push([x,y,adj]); }
+  for (let y=2;y<NH;y++) for (let x=1;x<NW-1;x++){ if (n.cells[nidx(x,y)] !== 1 || soilTier(y) >= 3) continue; /* build 42: the deep never caves in */ if (lowest && y < maxy-2) continue; if (under.has(x + ',' + y)) continue; if (s.repairs.some(r => r.x===x && r.y===y)) continue; const adj = isDugNeighbor(s, x, y); if (!adj) continue; cands.push([x,y,adj]); }
   if (!cands.length) return false; const [x,y,adj] = cands[Math.floor(Math.random()*cands.length)];
   n.cells[nidx(x,y)] = 0; n.ver++; s.repairs.push({ x, y, ax: adj[0], ay: adj[1], progress: 0 }); s.events.push('cavein'); return true;
 }

@@ -127,7 +127,9 @@ export function attachPointer(canvas, app, ui, views) {
   }
   function startPaint(c, mode) { paint = { mode, last: c, n: 0, first: null, said: false }; paintCell(c[0], c[1]); drag = null; }
 
+  let touchPrev = null; // (bug sweep: where you were going before a finger that turned out to be a pinch's first)
   canvas.addEventListener('pointerdown', (e) => {
+    if (document.body.classList.contains('cine-on')) return; // (bug sweep: taps during the film don't steer the game)
     if (e.button === 2 && app.view !== 'nest') return; // right-click is a crew order (contextmenu)
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -135,6 +137,8 @@ export function attachPointer(canvas, app, ui, views) {
       const [p1, p2] = [...ptrs.values()];
       pinch = { d0: Math.hypot(p1.x - p2.x, p1.y - p2.y), z0: app.zoomMul }; paint = null; // (build 79: a pinch ends a dig stroke)
       P().holding = false;
+      if (touchPrev) { Object.assign(P(), touchPrev); touchPrev = null; } // (bug sweep: a pinch doesn't walk you, or order an attack)
+      if (drag) clearTimeout(drag.hold); // (bug sweep: nor leave a dig timer behind)
       drag = null;
       return;
     }
@@ -145,6 +149,7 @@ export function attachPointer(canvas, app, ui, views) {
       const w = surfacePoint(e);
       if (!w) return;
       if (app.callout) app.callout.tap(w.x, w.y);
+      touchPrev = e.pointerType === 'touch' ? { tx: P().tx, ty: P().ty, attack: P().attack } : null;
       // A click on an enemy with a crew at your side is an attack order: you stay where you are.
       if (canAttack() && SIM.crewAttack(app.s, w.x, w.y)) return;
       P().tx = w.x;
@@ -189,7 +194,7 @@ export function attachPointer(canvas, app, ui, views) {
     const p = ptrs.get(e.pointerId);
     ptrs.delete(e.pointerId);
     P().holding = false;
-    if (pinch) { if (ptrs.size < 2) pinch = null; drag = null; return; }
+    if (pinch) { if (ptrs.size < 2) pinch = null; if (drag) clearTimeout(drag.hold); drag = null; return; }
     if (!p) return;
     if (paint) { const f = paint.first; paint = null; if (f) builderGo(f[0], f[1]); return; }
     if (app.view === 'nest' && drag) {

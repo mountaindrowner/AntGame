@@ -10,6 +10,7 @@ import { FOOD } from '../render/models/food.js';
 import { psx, psxBasic } from '../render/ps1/materials.js';
 import { COLORS, ANT_SCALE } from '../config.js';
 import { FilmSound } from './sound.js';
+import { disposeTree } from '../render/dispose.js';
 import { sneaker } from '../render/models/sneaker.js';
 import { SCALE, REGION, AREA, areaBounds } from '../sim/yard.js';
 
@@ -285,6 +286,7 @@ export class Cinematic {
     const s = this.surface;
     s.hemi.color.copy(this.saved.hemi); s.hemi.groundColor.copy(this.saved.ground); s.sun.color.copy(this.saved.sun);
     s.scene.remove(this.group);
+    disposeTree(this.group); this.dustGeo.dispose(); this.dirtGeo.dispose(); // (bug sweep: each replay left about 100 geometries on the GPU)
     this.el.remove();
     document.body.classList.remove('cine-on');
     this.app.sceneryFocus = null;

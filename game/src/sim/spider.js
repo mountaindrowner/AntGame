@@ -1,8 +1,8 @@
 // The spider and the cat: big roaming hunters with territories.
 import { SCALE } from './yard.js';
 import { CASTES, H, N8, SURF, T, W, idx } from './core.js';
-import { chooseToward, findPath, stepTo, walk } from './world.js';
-import { bite, gainXp, paceOf, reachOf, stingSlow } from './progress.js';
+import { chooseToward, findPath, walk } from './world.js';
+import { bite, gainXp, reachOf, stingSlow } from './progress.js';
 import { isNight } from './tick.js';
 import { spark } from './combat.js';
 
@@ -148,7 +148,6 @@ export function stepCat(s, dt){
   if (ct.slowT > 0) ct.slowT -= dt;
   if (d > 1){ ddx/=d; ddy/=d; const cs = 8*SURF*dt*(ct.slowT > 0 ? 0.5 : 1), nx = ct.x + ddx*cs, ny = ct.y + ddy*cs; if (walk(s, Math.floor(nx/T), Math.floor(ny/T))){ ct.x = nx; ct.y = ny; } else ct.wander = 0; }
   // attacked by soldiers/venom on patrol/fight nearby
-  for (const a of s.ants){ if (a.team || a.state==='dead' || a.state==='in' || a.state==='build' || a.state==='nest' || a.state==='away') continue; if (CASTES[a.caste].fight < 3 && !a.follow && !a.isPlayer) continue; const dd = Math.hypot(a.x-ct.x, a.y-ct.y); if (dd < CAT_REACH*reachOf(s, a)){ const dmg = bite(s, a, 'cat')*dt*0.5; ct.hp -= dmg; ct.hitT = s.t; spark(s, a, (a.x + ct.x)/2, (a.y + ct.y)/2, 0); gainXp(s, a, dmg/3); stingSlow(s, a, ct); } else if (dd < 5*T && CASTES[a.caste].fight >= 3 && a.state === 'patrol'){ a.state = 'fight'; a.goal = 'cat'; chooseToward(s, a, ct.x, ct.y); } }
-  // fight-state soldiers targeting cat
-  for (const a of s.ants){ if (a.goal === 'cat' && a.state === 'fight'){ if (Math.hypot(a.x-ct.x, a.y-ct.y) > CAT_REACH*0.8){ if (stepTo(a, a.tx, a.ty, paceOf(s, a, CASTES[a.caste].speed), dt)) chooseToward(s, a, ct.x, ct.y); } } }
+  for (const a of s.ants){ if (a.team || a.state==='dead' || a.state==='in' || a.state==='build' || a.state==='nest' || a.state==='away') continue; if (CASTES[a.caste].fight < 3 && !a.follow && !a.isPlayer) continue; if (a.isPlayer || a.state === 'follow') continue; /* (bug sweep: you and your following crew bite it in your own steps, at full: not twice) */ const dd = Math.hypot(a.x-ct.x, a.y-ct.y); if (dd < CAT_REACH*reachOf(s, a)){ const dmg = bite(s, a, 'cat')*dt*0.5; ct.hp -= dmg; ct.hitT = s.t; spark(s, a, (a.x + ct.x)/2, (a.y + ct.y)/2, 0); gainXp(s, a, dmg/3); stingSlow(s, a, ct); } else if (dd < 5*T && CASTES[a.caste].fight >= 3 && a.state === 'patrol'){ a.state = 'fight'; a.goal = 'cat'; chooseToward(s, a, ct.x, ct.y); } }
+  // (Fighters set on the cat walk to it in their own fight step, tick.js; bug sweep: they took a second step here, at double speed.)
 }

@@ -16,7 +16,7 @@ import { music, renderMusicWav } from './audio/music.js';
 import { LabelLayer } from './ui/labels.js';
 import { attachPointer } from './input/pointer.js';
 import { loadGame, saveGame, clearSave, saveMap, loadMap, NEW_GAME_SEED, loadProblem, freezeSaves, unfreezeSaves } from './game/save.js';
-import { switchTo, newColonyIn, deleteSlot, exportFile, importFile, slotMeta, slotOf, touchActive, takeNewColonyFlag } from './game/slots.js';
+import { clearActiveCard, switchTo, newColonyIn, deleteSlot, exportFile, importFile, slotMeta, slotOf, touchActive, takeNewColonyFlag } from './game/slots.js';
 import { Cinematic, renderScoreWav } from './intro/cinematic.js';
 import { uiScale } from './config.js';
 import { detectPhone, phoneGuards } from './device.js';
@@ -61,6 +61,7 @@ const app = {
   phone: PHONE,
   reset() {
     clearSave();
+    clearActiveCard(); // (bug sweep: the card doesn't show the colony just cleared)
     this.mapFresh = true; // a new colony starts with an empty map
     mapSaved = 0; // and its photo is saved afresh
     this.shownBtns = {}; // and the top buttons appear again as they come to mean something (build 62)
@@ -209,7 +210,7 @@ app.playFilm = () => {
   if (cine) return;
   ui.closeMenu();
   title.close();
-  cine = new Cinematic(pipeline, views.surface, app, () => { cine = null; app.s.seen.film = true; last = performance.now(); title.open(); });
+  cine = new Cinematic(pipeline, views.surface, app, () => { cine = null; app.s.seen.film = true; last = performance.now(); music.hush(false); title.open(); });
   cine.start();
 };
 
@@ -217,8 +218,9 @@ app.playFilm = () => {
 let swapping = false;
 async function swapColony(swap) {
   if (swapping) return; swapping = true;
-  if (saveGame(app.s)) touchActive(app.s); saveMapIfNew(); freezeSaves();
-  let ok = false; try { ok = await swap(); } catch (e) { ok = false; ui.flash('Couldn\u2019t switch colonies: this browser\u2019s storage isn\u2019t available. Your colony is still saved here.', /^Couldn/, 6000); }
+  if (!saveGame(app.s)) { swapping = false; ui.flash('Couldn\u2019t switch colonies: this browser\u2019s storage is full or blocked, so this colony couldn\u2019t be saved first.', /^Couldn/, 6000); return; } // (bug sweep)
+  touchActive(app.s); saveMapIfNew(); freezeSaves();
+  let ok = false; try { ok = await swap(); } catch (e) { ok = false; ui.flash('Couldn\u2019t switch colonies: this browser\u2019s storage is full or blocked. Your colony is still saved here.', /^Couldn/, 6000); }
   if (ok) { location.reload(); return; } // (stays frozen and swapping until the page goes)
   unfreezeSaves(); swapping = false;
 }
@@ -257,7 +259,7 @@ const hudTop = document.getElementById('top');
 const bars = [document.getElementById('bar'), document.getElementById('barn')];
 function measureHud() {
   const top = hudTop.getBoundingClientRect().bottom;
-  const bar = bars.find((b) => !b.classList.contains('hidden'));
+  const bar = bars.find((b) => !b.classList.contains('hidden') && b.offsetParent !== null); // (bug sweep: not one a phone sheet hides)
   const bottom = bar ? cssH - bar.getBoundingClientRect().top : 0;
   app.insets = { top: Math.min(top, cssH * 0.4), bottom: Math.min(bottom, cssH * 0.3), h: cssH };
 }
@@ -341,6 +343,7 @@ function frame(now) {
   if (dt > 0.25) dt = 0.25;
   const s = app.s;
   if (cine) {
+    hear.quiet(); music.hush(true, 0); // (bug sweep: the game's beds and music stay out from under the film's own score)
     // While recording (filmStep), the recorder draws every frame itself.
     if (!cine.manual) {
       if (!cine.ready) warmNest();
@@ -441,9 +444,9 @@ function frame(now) {
     // Three slow seconds in a row: drop a quality step. Build 65: ten smooth ones (55+) step back up, so one
     // busy moment doesn't leave the whole session blurrier; a step that proves too slow again within 30 s
     // after being raised stays down for good, so it never flickers. Skipped while paused.
-    const auto = !app.paused && app.opts.graphics === 'auto';
-    slow = auto && app.fps < 40 ? slow + 1 : 0;
-    fast = auto && app.fps >= 55 ? fast + 1 : 0;
+    const auto = !app.paused && app.opts.graphics === 'auto', cap = app.phone && app.opts.battery ? 30 : 60; // (bug sweep: measured against Battery saver's 30, not 60)
+    slow = auto && app.fps < cap * 0.66 ? slow + 1 : 0;
+    fast = auto && app.fps >= cap * 0.92 ? fast + 1 : 0;
     if (slow >= 3) { slow = 0; if (pipeline.setQuality(pipeline.quality + 1) && clock - raisedAt < 30) noRaise = true; }
     if (fast >= 10 && pipeline.quality > 0 && !noRaise) { fast = 0; pipeline.setQuality(pipeline.quality - 1); raisedAt = clock; }
   }

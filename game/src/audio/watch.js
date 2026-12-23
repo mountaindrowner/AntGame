@@ -225,7 +225,7 @@ export function soundWatch(app, views) {
     return { battle: s.player.ant || s.queen.placed ? battleK : 0, boss, night: 1 - SIM.daylight(s) };
   };
   // Behind the title screen: the beds fall silent.
-  hear.quiet = () => { for (const k of ['rain', 'mower', 'spider', 'fireants', 'yard', 'nest', 'crickets', 'wet', 'chipping', 'trail', 'munch']) sfx.loop(k, 0); };
+  hear.quiet = () => { for (const k of ['rain', 'mower', 'spider', 'fireants', 'yard', 'nest', 'crickets', 'wet', 'chipping', 'trail', 'munch', 'battle']) sfx.loop(k, 0); }; // (bug sweep: the battle din too)
   return hear;
 }
 

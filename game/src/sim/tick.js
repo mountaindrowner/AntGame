@@ -151,7 +151,7 @@ export function tick(s, dt){
       if (a.goal === 'spider' && s.spider){ const L = legSlot(s, a); tx = L.x; ty = L.y; } // build 73: its leg, not its belly
       else if (a.goal === 'bug'){ const b = s.critters.find(o => o.id === a.bugId); if (b && b.state !== 'fly' && Math.hypot(a.x - b.x, a.y - b.y) < 14*T){ tx = b.x; ty = b.y; } }
       else if (a.goal === 'cat'){ if (s.cat && Math.hypot(a.x - s.cat.x, a.y - s.cat.y) < 14*T){ tx = s.cat.x; ty = s.cat.y; } }
-      else if (a.goal === 'boss'){ const b = s.bosses[a.bossKey]; if (b && !b.dead && b.mode === 'fight' && Math.hypot(a.x - b.x, a.y - b.y) < 20*T){ tx = b.x; ty = b.y; } }
+      else if (a.goal === 'boss'){ const b = s.bosses[a.bossKey]; if (b && !b.dead && b.mode === 'fight' && Math.hypot(a.x - b.x, a.y - b.y) < 20*T){ const aim = bossAim(s, { kind: 'boss', ref: a.bossKey, t: b.wakeAt || 0 }, a); tx = aim ? aim.x : b.x; ty = aim ? aim.y : b.y; } } // (bug sweep: fighters who join in by themselves use the rim and the anchors too)
       else if (a.goal === 'zombie'){ const z = s.ants.find(o => o.id === a.zid && o.zombie && o.state !== 'dead'); if (z){ tx = z.x; ty = z.y; } }
       else if (a.goal === 'stalk'){ const st = s.stalks.find(o => o.id === a.zid); if (st){ tx = st.x; ty = st.y; } }
       else if (a.goal === 'defend'){ /* build 71: called home by Defend: run to the door, then fight whoever is there */ if (Math.hypot(a.tx - c.ex, a.ty - c.ey) < 3){ a.goal = 'enemy'; const e2 = enemiesNear(a, 6); if (e2.length){ tx = e2[0].x; ty = e2[0].y; } } else { tx = (c.ex + 0.5)*T; ty = (c.ey + 0.5)*T; } }

@@ -2,6 +2,57 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
+## Dec 23: bug sweep (build 85)
+
+Mark: "Massive bug sweep please." How:
+- four code reviews, one each for the sim core, combat and creatures, the interface and saves, and rendering and sound;
+- a random-command fuzzer (24 colonies × 30 game-minutes, invariants checked every second);
+- a browser "monkey" (random taps, drags and keys on desktop, phone portrait and phone landscape);
+- a 4-hour bot game.
+
+Each reviewer proved its bugs with a script. I re-ran every script before fixing anything, and again after. Fixed:
+- **Fights:**
+  - A spray or mandible lock woke a wild boss with no muster. It no longer does.
+  - Dying up the Oak left the next hatchling stuck "climbing" inside the nest.
+  - Ants in the Duke's belly or Nevermore's talons escaped on a save and reload, and on End muster.
+  - Old Blind stayed underground and unhittable for about 97 s after everyone left during an eruption.
+  - Patrol soldiers who joined the antlion's fight walked into her pit. They now use the rim and the widow's anchors, like the crew.
+  - You and your crew bit the caterpillar twice a tick, and soldiers chased it at double speed.
+  - A healed centipede kept its lost segments' speed. Healing now stops at the segments it still has.
+- **Nest:**
+  - A door guard knocked off its round went inside and stayed there, still holding its post. It now goes back out.
+  - A cave-in could land on an ant and bury a builder for good.
+  - A builder filling a cell could wall itself into the dead end beyond it. It now stands on the shaft side.
+  - Room work was credited to the first room in line, wherever the builders stood.
+  - Saves dropped three things on ants: a held region's bonus on what they carry, answering Defend, and being held in widow silk.
+- **Sound and the film:**
+  - Looping sounds never stopped once heard, so silent ones kept making sound nodes all session (wasted battery on phones).
+  - The battle din played behind the title.
+  - Game music and yard sounds played under the intro film.
+  - Every replay of the film left about 100 objects in graphics memory.
+  - Stingers played with Music off.
+- **Interface and saves:**
+  - On short windows (a 1366×657 laptop, iPhones with Safari's bars) the Options page ran off the screen with no way back. It scrolls now, and Escape is Back.
+  - Battery saver's 30 fps made Auto graphics lower the quality.
+  - On portrait phones, Defend covered abilities 3 and 4. It now sits above them.
+  - A pinch to zoom also walked your ant (or ordered an attack).
+  - Taps during a replayed film moved your ant.
+  - A quick pinch in the nest could leave a dig order behind.
+  - With storage nearly full, switching colonies could silently lose one. It now refuses, with a message, and nothing changes.
+  - Opening a sheet on a phone moved the camera.
+  - Start over left the old colony's card.
+
+Checked and fine:
+- the fuzzer: no crash and no broken invariant (a reloaded save keeps its trail scent in another order, which is harmless);
+- the 4-hour bot game;
+- the phone renderer's kept targets;
+- yard regions loading and unloading;
+- colony resets;
+- the door-guard controls;
+- colony slots, rename, export and import.
+
+11 new tests (`tests/sweep84.test.js`) fail on build 84 and pass now. The desktop guard checks build 84 against this build (below). No balance numbers changed.
+
 ## Nov 9: the phone layer, first test (phone test 1)
 
 Mark: "How do we make sure we don't screw up our main game?… Let's begin." The plan is in [`PHONE.md`](PHONE.md).

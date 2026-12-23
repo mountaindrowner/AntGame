@@ -150,12 +150,13 @@ export class Music {
   }
 
   // Build 79: held down under something (a boss's introduction), and back.
-  hush(on) { if (!this.g) return; const now = this.s.ctx.currentTime; this.duck.gain.cancelScheduledValues(now); this.duck.gain.setTargetAtTime(on ? 0.25 : 1, now, on ? 0.15 : 0.8); }
+  hush(on, to = 0.25) { if (!this.g) return; const now = this.s.ctx.currentTime; this.duck.gain.cancelScheduledValues(now); this.duck.gain.setTargetAtTime(on ? to : 1, now, on ? 0.15 : 0.8); } // (to: how far down; 0 for the film)
 
   // ---------- stingers ----------
   // A short phrase over the music, which ducks under it. kind: victory, defeat, discovery, milestone, night, dawn.
   sting(kind, at) {
     const s = this.s; if (!s.ctx || (!at && (!s.ready || !s.on))) return 0;
+    if (!at && s.musicVol <= 0) return 0; // (bug sweep: Music off means no stingers either)
     if (!this.g) this._graph();
     const c = s.ctx, t = (at ?? c.currentTime) + 0.02, o = c.createGain(); o.gain.value = kind === 'victory' || kind === 'defeat' ? 0.8 : 1.5; o.connect(s.fx || s.music);
     const len = STINGS[kind] ? STINGS[kind](s, o, t) : 0;

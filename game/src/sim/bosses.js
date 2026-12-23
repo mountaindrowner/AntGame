@@ -132,13 +132,13 @@ export function tickBosses(s, dt){
     let near = nearAnt(s, b, B.aggro*T, (o) => !o.team); // (build 25: rival colonies living near a boss don't wake it)
     const wildOk = !B.wild || b.mode === 'fight' || musterHere(s, b, B); if (!wildOk) near = null; // build 54: a wild boss wakes only for a big enough muster
     if (key === 'robin'){ b.asleep = isNight(s) && b.mode === 'idle'; if (b.asleep) near = null; } // build 43: asleep on its roost till something bites it
-    if (b.mode === 'idle' && (near || s.t - (b.hitT ?? -9) < 1)){ b.mode = 'fight'; b.leaveT = 0; b.wakeAt = s.t; b.cost0 = deathTotal(c); s.events.push('bossawake'); }
+    if (b.mode === 'idle' && (near || (s.t - (b.hitT ?? -9) < 1 && wildOk))){ /* (bug sweep: a spray or a lock no longer wakes a wild boss without its muster) */ b.mode = 'fight'; b.leaveT = 0; b.wakeAt = s.t; b.cost0 = deathTotal(c); s.events.push('bossawake'); }
     // Build 78 (Mark: "everything stops and the ants turn their attention to the boss"): the first time you're within
     // fighting range of it awake, its introduction (the UI freezes the game and plays it; docs/BOSS-INTROS.md).
     if (b.mode === 'fight' && !b.shown && playerNear(s, b.x, b.y, 22)){ b.shown = true; s.introSeq = { kind: 'boss', key, x: b.x, y: b.y, t: s.t }; }
     if (b.mode === 'fight'){
       if (!nearAnt(s, b, 30*T)){ b.leaveT += dt; if (b.leaveT > 8){ b.mode = 'idle'; b.atk = null; b.charge = null; b.roll = null; } } else b.leaveT = 0;
-    } else if (b.hp < b.maxHp) b.hp = Math.min(b.maxHp, b.hp + 2*dt); // left alone, it heals
+    } else if (b.hp < b.maxHp) b.hp = Math.min(b.key === 'centipede' && b.segs != null ? Math.min(b.maxHp, b.segs*CENT_SEG) : b.maxHp, b.hp + 2*dt); // left alone, it heals (bug sweep: the centipede only up to the segments it still has)
     // Bitten by fighters, your crew and you; fighters on patrol nearby join in.
     const lpit = b.key === 'antlion' && s.world.pits[b.pit], reach = lpit ? (lpit.r*1.05 + 1.2)*T /* build 47: bitten from the rim, off the sliding sand */ : (B.r + 0.9)*T, arm0 = (b.key === 'antlion' && b.under) || (b.key === 'robin' && b.air) || (b.key === 'duke' && b.under) || (b.key === 'crow' && b.air) || (b.key === 'blind' && b.under) || !wildOk;
     let onIt = 0;
@@ -338,7 +338,7 @@ function stepRobin(s, b, B, dt){
 // swipes a claw lane at the nearest; bites land only while it's up. Then it dives again.
 function stepBlind(s, b, B, dt){
   const P = s.player, fast = b.phase === 2, say = (m) => { if (playerNear(s, b.x, b.y, 34)) P.msg = m; };
-  if (b.mode === 'idle'){ b.under = true; return; }
+  if (b.mode === 'idle'){ b.under = true; if (!b.atk && b.burrowT > 3.5) b.burrowT = 2; return; } // (bug sweep: an eruption called off by everyone leaving no longer keeps it under for 99 s)
   if (b.upT == null){ b.under = true; b.upT = 0; b.burrowT = 2; }
   if (b.under){
     b.burrowT -= dt;

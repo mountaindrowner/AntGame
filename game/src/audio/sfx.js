@@ -131,10 +131,11 @@ class Sfx {
     }
     L.g.gain.setTargetAtTime(Math.max(0.0001, want), this.ctx.currentTime, 0.25);
     if (L.p) L.p.pan.setTargetAtTime(Math.max(-1, Math.min(1, pan)), this.ctx.currentTime, 0.1);
+    // (Bug sweep: the timer is armed once. Re-armed every frame, as it was, it never ran out, so a loop once
+    // heard kept playing silently, making new sound nodes, all session.)
     if (want < 0.01) {
-      clearTimeout(L.kill);
-      L.kill = setTimeout(() => { if (this.loops[name] === L && L.g.gain.value < 0.02) { L.stop(); L.g.disconnect(); delete this.loops[name]; } }, 1500);
-    } else clearTimeout(L.kill);
+      if (!L.kill) L.kill = setTimeout(() => { L.kill = null; if (this.loops[name] === L && L.g.gain.value < 0.02) { L.stop(); L.g.disconnect(); delete this.loops[name]; } }, 1500);
+    } else if (L.kill) { clearTimeout(L.kill); L.kill = null; }
   }
 }
 

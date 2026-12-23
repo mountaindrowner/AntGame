@@ -70,7 +70,7 @@ export function callMuster(s, x, y){
   s.events.push('rally'); s.player.msg = `⚑ Muster called: ${M.sent} fighter${M.sent === 1 ? '' : 's'} march from ${Object.keys(M.from).length} colon${Object.keys(M.from).length === 1 ? 'y' : 'ies'}.`;
   return true;
 }
-export function endMuster(s){ if (!s.muster) return 0; let n = 0; for (const a of s.ants) if (a.muster && a.state !== 'dead'){ a.muster = false; a.follow = false; a.state = 'return'; a.holdX = null; n++; } s.muster = null; s.player.msg = n ? `The muster disbands: ${n} march home.` : 'The muster is over.'; return n; }
+export function endMuster(s){ if (!s.muster) return 0; let n = 0; for (const a of s.ants) if (a.muster && a.state !== 'dead' && a.state !== 'away'){ /* (bug sweep: an ant in a boss's belly or talons isn't freed by disbanding) */ a.muster = false; a.follow = false; a.state = 'return'; a.holdX = null; n++; } s.muster = null; s.player.msg = n ? `The muster disbands: ${n} march home.` : 'The muster is over.'; return n; }
 // Build 51: Swarm Day, called by you once every 20 minutes.
 export function swarmCallLock(s){ if (!has(s, 'swarmcall')) return 'evolve Swarm Day first'; if (s.event) return 'something is already happening'; const left = (s.colony.swarmCallAt ?? -1e9) + 1200 - s.t; if (left > 0) return `ready in ${Math.ceil(left/60)} min`; return ''; }
 export function callSwarm(s){ if (swarmCallLock(s)) return false; s.colony.swarmCallAt = s.t; startEvent(s, 'swarm'); return true; }
@@ -82,6 +82,7 @@ export function climb(s){ if (climbLock(s)) return false; const P = s.player; P.
 export function climbDown(s){ const P = s.player; if (!P.climb) return false; P.climb = 'down'; return true; }
 function tickClimb(s, dt){
   const P = s.player, me = P.ant;
+  if (P.climb && me && P.inNest) P.climb = null; // (bug sweep: never climbing from inside the nest)
   if (P.climb && me){ me.state = 'climb'; me.climb = me.climb || 0;
     if (P.climb === 'up') me.climb = Math.min(CROWN, me.climb + CLIMB_UP*dt); else { me.climb = Math.max(0, me.climb - CLIMB_DOWN*dt); if (!me.climb){ P.climb = null; me.state = 'player'; } } }
   for (const a of s.ants){ if (a.state !== 'climb' || a.isPlayer) continue;

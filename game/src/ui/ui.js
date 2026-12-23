@@ -1115,6 +1115,7 @@ export function createUI(app) {
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || document.body.classList.contains('cine-on')) return;
     if (evo.isOpen) evo.close(); else if (mapView.isOpen) mapView.close(); else if (app.menu) closeMenu(); else if (app.placing) { app.placing = null; app.ghostCell = null; } else if (!app.titleOpen) app.openTitle();
+    else if (!e.target.closest?.('input')) { const back = document.querySelector('#title [data-t="back"], #title [data-t="colonies"]'); if (back) back.click(); } // (bug sweep: Escape is Back on the title's pages)
   });
   // A small "Saved ✓" when the game autosaves.
   function saved() { const e = $('saved'); e.classList.add('on'); clearTimeout(saved.t); saved.t = setTimeout(() => e.classList.remove('on'), 1400); }

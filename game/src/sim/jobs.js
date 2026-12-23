@@ -162,6 +162,11 @@ export function tickDoorGuard(s, dt){
   // Too many (you lowered it, or turned their guard duty off): the highest slots stand down.
   on.sort((a, b) => a.post - b.post);
   for (const a of on) if (a.post >= want || !guardOn(s, a)){ a.post = null; if (a.state === 'patrol') a.explore = 20; }
+  // (Bug sweep: a guard knocked off its round, dropped by a creature, or reloaded walks home and goes in; it keeps its
+  // post, so it goes straight back out to it, empty-handed, rather than holding the slot from inside.)
+  for (const a of posted(s)){ if (a.carry) continue;
+    if (a.state === 'in' && a.goal !== 'exit'){ a.duty = 'guard'; a.goal = 'exit'; a.exitTo = 'patrol'; a.ntx = SHAFT; a.nty = 0; a.rest = 0; }
+    else if (a.state === 'return' || a.state === 'explore' || a.state === 'hunt'){ a.state = 'patrol'; a.duty = 'guard'; a.explore = 0; } }
   let have = posted(s); if (have.length >= want) return;
   const free = []; for (let i = 0; i < want; i++) if (!have.some((a) => a.post === i)) free.push(i);
   // At home or near the door, soldiers and majors before the venom ants (who are hunters).

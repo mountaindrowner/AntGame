@@ -37,6 +37,7 @@ export function touchActive(s) {
   if (!s.queen.placed && s.t < 30) return; // nothing worth a card yet
   const m = slotMeta(), sl = slotOf(m, m.active); sl.empty = false; sl.sum = summary(s); sl.at = Date.now(); writeMeta(m);
 }
+export function clearActiveCard() { const m = slotMeta(), sl = slotOf(m, m.active); if (sl && sl.sum) { sl.sum = null; sl.at = Date.now(); writeMeta(m); } }
 export function renameSlot(id, name) { const m = slotMeta(), sl = slotOf(m, id); if (!sl) return; sl.name = String(name).trim().slice(0, 28) || 'Colony ' + id; writeMeta(m); }
 
 // ---------- IndexedDB, for the colonies not being played ----------
@@ -52,7 +53,14 @@ const idbDel = (id) => idb('readwrite', (st) => st.delete(id));
 
 // The playing colony's stored keys, and putting a colony's keys back.
 const takeActive = () => ({ save: get(KEYS.save), prev: get(KEYS.prev), map: get(KEYS.map) });
-const putActive = (o) => { for (const k in KEYS) set(KEYS[k], (o && o[k]) || null); };
+// (Bug sweep: a write that doesn't fit puts back what was there and throws, so a full storage can't leave one colony
+// wearing another's name; the minute-old backup alone may be dropped.)
+const putActive = (o) => {
+  const old = takeActive(); for (const k in KEYS) set(KEYS[k], null);
+  for (const k of ['save', 'map', 'prev']) { const v = o && o[k]; if (v == null || set(KEYS[k], v) || k === 'prev') continue;
+    for (const j in KEYS) set(KEYS[j], null); for (const j of ['save', 'map', 'prev']) if (old[j] != null) set(KEYS[j], old[j]);
+    throw new Error('This browser’s storage is full.'); }
+};
 
 // Play another slot: the one you're in is put away (already saved by the caller), the other brought in. An empty
 // slot starts a new colony (without the intro film, which plays once per player).
