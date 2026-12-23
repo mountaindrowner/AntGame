@@ -2,6 +2,32 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
+## Dec 23: build 87, the wall: building in paper (slice H2)
+
+Mark approved the mediums plan and its order: "Yeah, let's follow what you're saying and do it." This is the first medium. How it works is in [`HOUSE.md`](HOUSE.md) section 10.
+
+**Choices made while building (all Mark's to change):**
+- **Weight against hold is shown as two numbers** on each comb while you build, such as 14 / 34. Green is safe even when full, amber is safe now but not full, red is about to fall.
+- **The best spots are contested.** The strong wood and the hot pipe are in the left bay, where the needle comes in. The right bay is safe but weak and damp.
+- **There are limits now:** 18 ants, 20 crumbs and 2 eggs until you build more room. Runners stop fetching what won't fit.
+- **The needle always comes on the first evening**, so everyone meets it once.
+- **Three of the Runners become Chewers** when the queen settles.
+- Saves from build 86 carry on, and get a wall.
+
+**The numbers** (a bot, 12 nights each):
+
+| How it plays | Ants at the end | Chambers fallen | Ants lost to the needle |
+|---|---|---|---|
+| builds high, presses Move! | 23.7 | 0 | 0 |
+| builds high, never presses it | 22.8 | 0 | 0.8 |
+| builds low, presses Move! | 23.8 | 3.5 | 0 |
+| builds low, never presses it | 18.6 | 3.2 | 4.9 |
+| builds nothing | 18.0 | 0 | 0 |
+
+So where you build matters. **It's still gentle:** no run was lost, and building nothing still reaches the end of the slice.
+
+**Fixed from build 86:** the radiator hid the crack, and you, whenever you stood just behind it. It now fades.
+
 ## Dec 23: the house, building in different mediums (design only)
 
 Mark: "Building is different because you're building in different mediums. So, wall or, in different places… and all of that changes the gameplay and tech trees… We're still preserving the same type of gameplay from the previous, like, moving, eating, gathering." He sees this as the phase's inherent difficulty.

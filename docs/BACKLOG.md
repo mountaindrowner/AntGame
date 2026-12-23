@@ -11,7 +11,7 @@ Broken into six phases in [`PLAYTEST-3.md`](PLAYTEST-3.md), worked piece by piec
 ## Still open (Nov 4, after build 52)
 
 **Proposed, waiting on Mark**
-- **Phase 2, the house:** the Takeover (build 58) opens its back door. Planned in [`HOUSE.md`](HOUSE.md) (second draft, Dec 23: a new colony, a new game). H1, the first night, is built (build 86, on the title menu). Next: H2, the wall (paper), then H2b, the tea-towel drawer (cloth), to test building in different mediums.
+- **Phase 2, the house:** the Takeover (build 58) opens its back door. Planned in [`HOUSE.md`](HOUSE.md) (second draft, Dec 23: a new colony, a new game). H1, the first night (build 86), and H2, the wall in paper (build 87), are built, on the title menu. Next: H2b, the tea-towel drawer (cloth), to test that a second medium feels different.
   - **A rule for it (Mark, playtest 3):** "We don't want them eating people or kids or anything." People are a force of nature (feet, the mower, spray, the trash), never prey: ants take people's food, never people.
 - **Balance levers from the stress run (build 47), Mark's call:**
   - meat is the late-game ceiling (the Egg larder and the Blue Butterfly Pact help, by design not fully);

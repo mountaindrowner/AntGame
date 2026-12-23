@@ -35,6 +35,7 @@ export const FOODS = [
   { type: 'cereal', x: 47, y: 64, amt: 16 }, { type: 'kibble', x: 29, y: 97, amt: 8 }, { type: 'sugar', x: 52, y: 29, amt: 8 },
   { type: 'pea', x: 76, y: 15, amt: 6 }, { type: 'toast', x: 100, y: 73, amt: 12 }, { type: 'pasta', x: 122, y: 24, amt: 10 },
   { type: 'toast', x: 113, y: 96, amt: 8 }, { type: 'cereal', x: 140, y: 47, amt: 16 }, { type: 'kibble', x: 12, y: 99, amt: 8 },
+  { type: 'scrap', x: 25, y: 51, amt: 16 }, { type: 'scrap', x: 58, y: 99, amt: 90 }, // a dropped receipt, and the edge of the newspaper: paper to build with
 ];
 
 // solid: can't walk; vis: how well a person sees an ant there (0 hidden, 1 in the open).
