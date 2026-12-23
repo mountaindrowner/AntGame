@@ -2,6 +2,33 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
+## Dec 23: the house, envisioned (draft)
+
+Mark: "Envision, plan out, and detail what the inside fight would look like against the humans. How we would begin and what it would look like to start conquering the inside of the house." Drafted in [`HOUSE.md`](HOUSE.md). Nothing is built yet. The draft:
+- **The rule shapes it:** ants never prey on people. So you don't defeat the humans; you wear them down. A room falls when its people give up on it, and the house when they move out.
+- **The opponent, the household:**
+  - two adults and a cat, seen only as feet, hands, tools and shadows;
+  - daily routines you learn (Untitled Goose Game);
+  - they adapt to your habits, sealing your favourite gap and trapping your busiest trail (Hello Neighbor).
+- **Two dials** (Plague Inc.):
+  - house-wide **Notice** drives their tools: the sponge, bait, caulk, spray, the powder line, the vacuum, then the exterminator;
+  - per-room **Nerve** falls when ants are where people don't want them, and at zero they give the room up.
+- **How it begins:**
+  - night 1 under the back door into the dark kitchen;
+  - dawn, and the first slipper and sponge;
+  - budding a wall nest behind the baseboard;
+  - the kitchen war (odorous house ants under the sink, the Fridge Roach);
+  - the kitchen falls, and the sugar bowl is yours.
+- **The house:**
+  - about 24 room-regions on the ground floor, plus the walls, the basement and the attic;
+  - a guardian and a prize per room;
+  - one new material, lint;
+  - a *House* evolution branch.
+- **The story:** the glow's source is a cracked jar of old luminous dial paint on a basement watch bench, leaked down the drain pipe into the yard's bedrock.
+- **The ending:** the exterminator's siege, then the move-out, a For Sale sign, and the camera rising to show the neighbourhood.
+- **Built in nine slices,** H1 (the kitchen and the first night) first.
+- **Mark's calls** are listed at the end of the doc.
+
 ## Dec 23: bug sweep (build 85)
 
 Mark: "Massive bug sweep please." How:
