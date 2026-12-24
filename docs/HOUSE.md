@@ -1,6 +1,6 @@
 # Phase 2: the house (plan, second draft)
 
-**Status:** a plan. Slices H1, H2, H2b and H3 are built (builds 86 to 89, section 10); the rest isn't. It replaces the first draft (Dec 23), which kept the yard running and carried its tree indoors. All numbers are first guesses, Mark's to tune.
+**Status:** a plan. Slices H1, H2, H2b, H3 and H4 are built (builds 86 to 90, section 10); the rest isn't. It replaces the first draft (Dec 23), which kept the yard running and carried its tree indoors. All numbers are first guesses, Mark's to tune.
 
 **Asked** (Mark, Dec 23):
 - "The moment you enter the next phase you leave the outside and the game takes you into a totally new direction and colony inside. Basically your colony starts to evolve."
@@ -223,11 +223,13 @@ Paper and Cloth are built (build 89). *Double stitch* became "every pocket needs
 Each room has a short list of **nuisances**: things its people can't stand. Do enough of them and they give the room up. This replaces the first draft's hidden "Nerve" meter with a list you can read and plan around.
 
 For the kitchen, any four of five:
-1. Ants in the sugar bowl at breakfast.
-2. A line down the inside of the cereal box.
-3. The fruit bowl, covered.
-4. Ants pouring out of the toaster.
-5. The dog driven from his bowl.
+1. Eight ants under the table while someone sits and eats.
+2. Six ants under the fridge when its door opens.
+3. A line of eight, spotted all at once.
+4. Six ants round the dog's bowl while someone's in the room.
+5. Stinging them three times.
+
+(As built in H4. The plan's sugar bowl, cereal box, fruit bowl and toaster are up on the counter, out of reach until moult 2, and the dog comes with H5.)
 
 When it falls, the people stop using it: tape on the door, takeaway boxes, the light left off. It is dark, quiet and yours, and it gives a lasting prize.
 
@@ -286,7 +288,7 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 | **H2. The wall** (built, build 87) | the shared nest grid and the first medium, **paper**: hanging, weight, damp; Chewers and Minders, Move! |
 | **H2b. The drawer** (built, build 88) | the second medium, **cloth**, small, in the kitchen's tea-towel drawer; budding. *Test: does building feel different here?* |
 | **H3. Lessons** (built, build 89) | the tree (Lessons, and the paper and cloth crafts), Tasters, bait and caulk, the people's memory |
-| **H4. The kitchen falls** | nuisances, the parry, the Roach Matriarch, **moult 1**. *Act 1 complete: a real test of the whole idea* |
+| **H4. The kitchen falls** (built, build 90) | nuisances, the parry, the Roach Matriarch, **moult 1**. *Act 1 complete: a real test of the whole idea* |
 | **H5. The dog** | his nose, False Trail, the living room, the sofa as a full cloth nest, the Roomba, **moult 2** |
 | **H6. The Professor** | the jar and rescues, the study, laundry, dining |
 | **H7. The dark** | **timber** (against the termites), then **machines** after **moult 3**; blackouts, bedroom, bathroom |
@@ -321,6 +323,18 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 - **Notice has a floor** that rises with the colony. A big one can't be ignored for long.
 - **The Matriarch wakes on the third night** now, not the second, so there's time to learn. The goal before her is to learn three things.
 - **Left out:** the Tasting room, runners refusing known bait, luring people to the wrong place on purpose, and anything from Grip or Current.
+
+**The kitchen falls, as built (H4).** Asked: H4 as planned ("Continue", Dec 24). Means: after three nights of hiding, you get to answer back, and hiding becomes a way to attack.
+- **Sting** takes over the Pick up button when a foot, a hand or the Matriarch is about to land near you. A ring closes on your ant and turns gold when it's time. In time, they flinch, drop what they hold and leave. Too soon, and you wait 1.3 seconds. Costs 12 Notice. From the second night.
+- **What they drop:** a corner of sponge (paper for the Chewers, each piece worth two), the bait (a Bitter lesson), or the caulk (the crack stays open).
+- **Biters** are the fighters. They bite hard, and each one beside you makes the moment to sting a little longer.
+- **Crew** (2) calls out up to eight ants from home, Biters first. They follow you, gather round when you stop, and go home when told.
+- **The Roach Matriarch** wakes on the third night if you go under the fridge. She turns to face you, a red strip shows where, and she charges. Step out of it, or sting as she reaches you and she lands on her back. She's also open to bites after hitting a wall and while drinking. Every third turn she opens her wings and blasts your crew back. Twice she goes to the vial for a drink; bite hard and she spills it. Leave, and she rests and heals.
+- **The vial** goes home with you, and the colony moults for 42 seconds: white, slow, unable to sting or go out.
+- **The Paleborn** are see-through with a green thread, and 40% harder to see. **Flatten** (3): for three seconds nothing crushes you or your crew, but nobody can move.
+- **The list.** Any four of five: eight ants under the table while someone sits, six under the fridge when it opens, a line of eight spotted at once, six round the dog's bowl with someone in the room, three stings. Each one done sends them running out.
+- **When it falls,** the hall door is taped, nobody comes in again, Notice drains away, and sugar and toast keep turning up.
+- **Left out:** Grease, sprays, three crews with one word given, anything on the counter.
 
 **The biggest risks:**
 - **Hiding has to be fun, not waiting.** H1 exists to find that out cheaply.

@@ -104,7 +104,7 @@ export class WallView extends NestView {
     // ---- who and what is in them ----
     this.crowd.begin(); this.stuff.begin(); this.soft.begin(); const fr = Math.floor(t * 14);
     const put = (B, key, geo, x, y, z, sx, sy, sz, c, rz = 0) => { v3.set(x, y, z); q4.setFromAxisAngle(FRONT, rz); B.pushAtScale(key, geo, v3, q4, sx, sy, sz, c); };
-    for (const a of s.ants) if (a.state === 'home' && a.n) { const p = a.n, kd = a.kind === 'queen' ? 1.75 : 1, sc = ANT * kd, f = p.m ? (fr + a.id) % WALK_FRAMES : -1; v3.set(X(p.x), Y(p.y), 0.3 + FOOT * sc); q4.setFromAxisAngle(UP, Math.atan2(-(p.dy || 0), p.dx || 0.01)).premultiply(qx); this.crowd.pushAtScale('w' + f, antGeometry('worker', f), v3, q4, sc, sc, sc, a.sick > 0 ? SICK : KIND[a.kind] || KIND.runner); put(this.soft, 'sh', this.geo.disc, X(p.x) + 0.15, Y(p.y) - 0.2, 0.24, 0.62 * kd, 0.62 * kd, 1, '#08060a');
+    for (const a of s.ants) if (a.state === 'home' && a.n) { const p = a.n, kd = a.kind === 'queen' ? 1.75 : 1, sc = ANT * kd, f = p.m ? (fr + a.id) % WALK_FRAMES : -1; v3.set(X(p.x), Y(p.y), 0.3 + FOOT * sc); q4.setFromAxisAngle(UP, Math.atan2(-(p.dy || 0), p.dx || 0.01)).premultiply(qx); this.crowd.pushAtScale('w' + f, antGeometry('worker', f), v3, q4, sc, sc, sc, a.sick > 0 ? SICK : skin(s, a.kind)); put(this.soft, 'sh', this.geo.disc, X(p.x) + 0.15, Y(p.y) - 0.2, 0.24, 0.62 * kd, 0.62 * kd, 1, '#08060a');
       if (a.job && a.job.has) { const w = a.job.st === 'chew'; put(this.stuff, w ? 'scrap' : 'pulp', w ? this.geo.scrap : this.geo.pulp, X(p.x) + (p.dx || 0) * 0.9, Y(p.y) - (p.dy || 0) * 0.9, 0.8, w ? 0.7 : 0.45, w ? 0.7 : 0.45, w ? 0.7 : 0.45, w ? '#efe9da' : '#b8ab8a', t * (w ? 3 : 0) + a.id); } }
     for (let i = 0; i < n.scrap; i++) { const o = i % 10, y = Math.floor(i / 10); put(this.stuff, 'scrap', this.geo.scrap, X(FLOOR.scrap.x) - 1.8 + (o % 5) * 0.85 + hash(i) * 0.5, Y(NH) + 0.2 + y * 0.5 + (o > 4 ? 0.22 : 0), 1 + (o > 4 ? 1.4 : 0) + hash(i + 9), 1, 1, 1, i % 3 ? '#efe9da' : '#cfc6ae', (hash(i + 3) - 0.5) * 0.9); }
     const heap = (x, y, k, w, c, bad = 0) => { for (let i = 0; i < k; i++) { const row = Math.floor((Math.sqrt(8 * i + 1) - 1) / 2), o = i - row * (row + 1) / 2, per = Math.max(3, Math.floor(w / 0.7)); put(this.stuff, 'cube', this.geo.cube, x - w / 2 + (i % per + 0.5 + (hash(i + 5) - 0.5) * 0.7) * (w / per), y + 0.32 + Math.floor(i / (per * 2)) * 0.52 + hash(i + 2) * 0.12, 1 + (Math.floor(i / per) % 2) * 1.1 + o * 0.01, 1, 1, 1, i < bad ? '#c8e83a' : c[Math.floor(hash(i * 3 + 1) * c.length)], hash(i) * 1.5); } }, CR = ['#e0a040', '#f4e4c0', '#c88a48', '#e8c060'];
@@ -125,5 +125,8 @@ export class WallView extends NestView {
     this.frame(dt, aspect, insets); this.combs = combs(s);
   }
 }
-export const KIND = { runner: '#8a4a2c', chewer: '#c8903a', minder: '#d8b0a0', queen: '#c8603a', princess: '#e0905a', taster: '#9ab04a' };
+export const KIND = { runner: '#8a4a2c', chewer: '#c8903a', minder: '#d8b0a0', queen: '#c8603a', princess: '#e0905a', taster: '#9ab04a', biter: '#6a2418' };
+// After the moult they're see-through amber; while it lasts, soft and white.
+const PALE = { you: '#ffe68a', runner: '#f0b468', chewer: '#ffd488', minder: '#ffeedc', queen: '#ffa868', princess: '#ffc890', taster: '#dce878', biter: '#ff8a58' };
+export const skin = (s, kind, base = KIND[kind]) => (s.moult ? '#f4ece0' : s.form ? PALE[kind] || base : base);
 export const SICK = '#c4d4a8';

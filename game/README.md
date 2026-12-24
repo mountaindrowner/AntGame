@@ -57,7 +57,8 @@ game/
 │   │                        music.js (five layers mixed by mood)
 │   ├── house/               Phase 2, the house (docs/HOUSE.md): its own mode, apart from the yard. map.js (the
 │   │                        kitchen's plan and paths), sim.js, nest.js, cloth.js, lessons.js (the tree)
-│   │                        and tricks.js (bait, caulk, memory) (rules), view.js, kitchen.js,
+│   │                        tricks.js (bait, caulk, memory), fight.js (Sting, the Matriarch)
+│   │                        and fall.js (the moult, the list) (rules), roach.js (her model), view.js, kitchen.js,
 │   │                        people.js, wallview.js, clothview.js (drawing), index.js, tree.js, house.css (HUD, controls, save)
 │   ├── intro/               cinematic.js (the opening film), sound.js (its score)
 │   ├── input/pointer.js     tap, hold to walk, pinch, drag; raycasts into the active view

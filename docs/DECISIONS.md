@@ -2,6 +2,37 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
+## Dec 24: build 90, the kitchen falls (slice H4), and Act 1 is complete
+
+Mark: "Continue". You fight back, meet the Roach Matriarch, change bodies for the first time, and take the kitchen. How it works is in [`HOUSE.md`](HOUSE.md) sections 7 and 10.
+
+**Choices made while building (all Mark's to change):**
+- **Sting starts on the second night.** The first is for learning to hide.
+- **A sting always turns them away,** but costs 12 Notice. They flinch and drop what they hold; nobody is shown hurt, and they have no health bar. The Matriarch does have one.
+- **Someone running from a sting can't tread on you.** A test caught their next step killing the ant that had just stung them.
+- **Your crew gathers round you when you stand still.** They used to trail behind in a line, which stuck out of every hiding place, and two of the five things on the list were close to impossible.
+- **Someone sitting at the table can't see under it.** That makes breakfast something you can plan for.
+- **The list changed from the plan.** Sugar bowl, cereal box, fruit bowl and toaster are all up on the counter, which you can't reach until the second moult, and the dog isn't built. So the five are: under the breakfast table, under the fridge, a line of eight, his bowl, and three stings. Still any four.
+- **The moult takes 42 seconds, not a whole night,** so you don't sit through one.
+- **The vial lies under the fridge beside her,** not inside it in a lunchbox.
+- **Left out:** Grease, spray cans, and the first idea of three separate crews with one word given. One crew of eight does the work.
+- Saves from builds 86 to 89 carry on. One that had seen the old "third night" ending meets her for real.
+
+**The numbers: the Matriarch** (a bot, 10 fights each, always using Scatter):
+
+| Biters | Stings landed | Dodges | Won | Seconds | Ants lost | Times you died |
+|---|---|---|---|---|---|---|
+| 4 | 80% | 90% | 10 of 10 | 30 | 2 | 0.1 |
+| 2 | 60% | 80% | 10 of 10 | 71 | 5 | 0.6 |
+| 0 | 60% | 80% | 10 of 10 | 96 | 10 | 1.6 |
+| 0 | 30% | 60% | 10 of 10 | 107 | 15 | 4.1 |
+| 4 | none | 85% | 10 of 10 | 151 | 22 | 3.5 |
+| 2 | none | 95% | 10 of 10 | 219 | 17 | 1.4 |
+
+So stinging matters most, then Biters. In an earlier pass, when she had a third less health, players who never stung and never scattered lost every fight. The bot can go home for more ants, so "won" can take several trips.
+
+**The numbers: the kitchen.** Each of the four things that need a crew worked 10 times out of 10 when done from cover. Crossing open floor in plain sight, the table and the bowl worked 0 out of 10. On the line of eight, pressing Scatter lost 1 ant and standing still lost all 9. From the moult, the kitchen fell on day 6 in every run.
+
 ## Dec 24: build 89, lessons, and people who learn (slice H3)
 
 Mark: "Go". The house's own tree, and the people starting to adapt. How it works is in [`HOUSE.md`](HOUSE.md) sections 5 and 10.
