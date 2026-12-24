@@ -2,6 +2,33 @@
 
 What changed and why, newest first. Read [`HANDOFF.md`](HANDOFF.md) for the full design of record. This log picks up where its §2.6 (art direction, Oct 26) ends.
 
+## Dec 24: build 89, lessons, and people who learn (slice H3)
+
+Mark: "Go". The house's own tree, and the people starting to adapt. How it works is in [`HOUSE.md`](HOUSE.md) sections 5 and 10.
+
+**Choices made while building (all Mark's to change):**
+- **Three lesson branches and two crafts now** (20 nodes). Grip and Current wait for the rooms that teach climbing and shocks, rather than sit there locked.
+- **Prices 3, 8, 14, 22.** At 3, 6, 10, 15 a bot had learned 13 of 20 in the first three nights, too much for one room. Now it's about 10.
+- **Bait and caulk always come once** (second night, second morning), so everyone meets them. After that it depends on Notice.
+- **Notice can't fall below a level set by the colony's size.** Before this, a careful player never went above 9 out of 100 and the people never did anything.
+- **One Taster isn't a full answer to bait.** A test caught that a lone Taster was hardly better than none, because others ate while she was ill. She's now safe for the first few crumbs, and two are enough for a whole bait.
+- **Bait in the store can't be spent.** Otherwise laying eggs quietly used it up and nobody was ever poisoned.
+- **The Matriarch moves to the third night.**
+- Saves from builds 86 to 88 carry on.
+
+**The numbers** (a bot, 6 runs each, three nights):
+
+| How it plays | Ants at the end | Trodden on | Poisoned | Learned |
+|---|---|---|---|---|
+| hides quickly, learns nothing, no Tasters | 47 | 0 | 2.3 | 0 |
+| hides quickly, learns, no Tasters | 53 | 0 | 3.3 | 10 |
+| hides quickly, learns, two Tasters | 52 | 0 | 0 | 10 |
+| hides late, learns nothing | 37 | 5.3 | 3.2 | 0 |
+| hides late, learns, two Tasters | 45 | 3.8 | 0 | 9 |
+| never hides, learns nothing | 1 | about 21 | 0.8 | 0 |
+
+So learning helps most when you make mistakes, which is what it's for. **Still true:** a player who always hides in time loses almost nobody. The last row is from an earlier pass (8 runs), before the prices and Tasters were settled.
+
 ## Dec 23: build 88, the tea-towel drawer: building in cloth (slice H2b)
 
 The second medium, small, in the kitchen. Its job is to answer one question before the other three are made: **does building feel different here?** How it works is in [`HOUSE.md`](HOUSE.md) section 10.

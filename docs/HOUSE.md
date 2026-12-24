@@ -1,6 +1,6 @@
 # Phase 2: the house (plan, second draft)
 
-**Status:** a plan. Slices H1, H2 and H2b are built (builds 86 to 88, section 10); the rest isn't. It replaces the first draft (Dec 23), which kept the yard running and carried its tree indoors. All numbers are first guesses, Mark's to tune.
+**Status:** a plan. Slices H1, H2, H2b and H3 are built (builds 86 to 89, section 10); the rest isn't. It replaces the first draft (Dec 23), which kept the yard running and carried its tree indoors. All numbers are first guesses, Mark's to tune.
 
 **Asked** (Mark, Dec 23):
 - "The moment you enter the next phase you leave the outside and the game takes you into a totally new direction and colony inside. Basically your colony starts to evolve."
@@ -65,7 +65,7 @@ Rises when you are seen, when food is taken, when the dog barks. Falls while you
 |---|---|
 | any | feet come down on ants they see; a hand sweeps the counter |
 | 15 | **the sponge** wipes trails in the room |
-| 30 | **bait** beside your busiest trail; it is carried home and kills there |
+| 25 | **bait** beside your busiest trail; it is carried home and kills there |
 | 45 | **caulk** in the gap you use most |
 | 55 | **the jar:** the Professor collects your ants alive. You can break them out |
 | 65 | **spray**, and sticky cards under the furniture |
@@ -107,47 +107,37 @@ Each form opens places the last one couldn't reach. In Act 1 the counter can onl
 
 ## 5. The new tree
 
-Five branches of six. Each branch is bought only with its own lessons, and the last node of each also needs a moult.
+Lessons are bought only with their own branch's lessons, in order, four to a branch. The first three branches are built (build 89). The last two wait for the rooms that teach them, since nothing in the kitchen shocks an ant or makes her climb. (Trimmed from six a branch; what was cut is in this file's history.)
 
-**Shadow** (learned from feet, hands and being seen)
-1. *Dim:* half as likely to be seen on open floor
-2. *Edge-walkers:* trails hug the skirting boards by themselves
-3. *Freeze:* ants stop dead when a light comes on
-4. *Light-sense:* the screen shows where the light will fall next
-5. *Quiet feet:* Notice from being seen falls by a third
-6. *Unseen* (moult 3): in a dark room you are never noticed
+**Shadow** (a foot or a hand coming down close by) *built*
+1. *Dim:* people see your ants 40% less clearly
+2. *Quiet feet:* being spotted raises Notice a third less, and they forget where they saw you twice as fast
+3. *Long ears:* footsteps are heard 3 seconds sooner
+4. *Bolt:* when the light comes on, ants on a trail run for cover by themselves
 
-**Bitter** (bait, spray, powder)
-1. *Taster's tongue:* bait is spotted after one death, not ten
-2. *Refusal:* foragers leave known bait alone
-3. *Thick skin:* the first breath of spray doesn't kill
-4. *Clean-up:* powder is brushed off at the door
-5. *Second stomach:* bait is broken down into grease
-6. *Poisonous* (moult 4): whatever eats you regrets it; roaches and spiders keep away
+**Bitter** (bait; spray and powder later) *built*
+1. *Quick tongue:* Tasters test and recover twice as fast
+2. *Thick skin:* half the ants that eat bait only fall sick, and learn from it
+3. *Second stomach:* each bad crumb becomes 2 good ones
+4. *Born bitter:* ants hatched from now on can't be poisoned
 
-**Grip** (climbing, falls, water)
+**Kin** (lost ants brought home, everyone clear of the needle, nests founded) *built*
+1. *Carry the brood:* on Move! the eggs always come
+2. *Back door:* a second way in under the radiator, which caulk can't shut
+3. *Home scent:* lost ants find their own way home
+4. *Two mothers:* 3 more eggs at a time, each a crumb cheaper
+
+**Grip** (climbing, falls, water) *later: the counter, the living room and the bathroom*
 1. *Soft landing:* a fall never kills
 2. *Rough feet:* cords, cloth and brick climbed at full speed
-3. *Chains:* ants hang together to cross gaps
-4. *Lowering:* food is let down from the counter on a living rope
-5. *Wet grip:* taps, tubs and sinks are safe
-6. *Ceiling road* (moult 2): trails across the ceiling, out of reach of sponge and nose
+3. *Lowering:* food is let down from the counter on a living rope
+4. *Ceiling road* (moult 2): trails across the ceiling, out of reach of sponge and nose
 
-**Current** (shocks, dryer heat, the vacuum)
-1. *Insulated:* a shock stuns, not kills
+**Current** (shocks, dryer heat, the vacuum) *later: the laundry and the Roomba*
+1. *Hum-sense:* the Roomba and the vacuum are felt a room away
 2. *Warm brood:* nests beside warm pipes and motors hatch faster
-3. *Hum-sense:* the Roomba and the vacuum are felt a room away
-4. *Wire-chewing:* one appliance shut off for a night
-5. *Jam:* a crew stops the Roomba for good
-6. *Blackout* (moult 3): a room's lights are cut for good
-
-**Kin** (moves, new nests, rescues)
-1. *Brood-carriers:* a nest packs up twice as fast
-2. *Budding II:* two new nests at once
-3. *Many mothers:* two queens to a nest
-4. *Wall-talk:* every nest feels an alarm in any other
-5. *Regrow:* a lost nest's survivors found a new one by themselves
-6. *One mind* (moult 4): all nests share food and lessons at once
+3. *Jam:* a crew stops the Roomba for good
+4. *Blackout* (moult 3): a room's lights are cut for good
 
 ## 6. New ants, abilities and home
 
@@ -215,7 +205,7 @@ Two halves to the tree, 40 nodes in all:
 | **Machine** | *Insulated:* a shock stuns, not kills | *Timed:* you see when it next starts | *Switch:* turn it off for a night | *Warm lines:* heat is shared along trails |
 | **Themselves** | *Firm grip:* links hold longer | *Shifts:* tired ants swap out | *Long bridge:* cross any gap | *One body:* the whole colony moves as one |
 
-Overlapping lesson nodes (Insulated, Chains, Brood-carriers, Wire-chewing) move here. The section 5 list still shows six a branch; it gets trimmed when the tree is built.
+Paper and Cloth are built (build 89). *Double stitch* became "every pocket needs one stitch less", and *Patchwork* and *Lined* do one thing each for now: paper can pay for a stitch in the drawer, and lint warms the wall's Nurseries.
 
 **The guard against doing too much:** a medium is one rule on a shared nest grid, not a new game. If one can't be explained in a sentence, it is cut. The second medium is built straight after the first, small, to prove they feel different before the rest are made.
 
@@ -295,7 +285,7 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 | **H1. The first night** (built, build 86) | the crossing, the dark kitchen, hiding and light, the slipper and sponge, Scatter, Runners, Notice |
 | **H2. The wall** (built, build 87) | the shared nest grid and the first medium, **paper**: hanging, weight, damp; Chewers and Minders, Move! |
 | **H2b. The drawer** (built, build 88) | the second medium, **cloth**, small, in the kitchen's tea-towel drawer; budding. *Test: does building feel different here?* |
-| **H3. Lessons** | the tree (Lessons, and the paper and cloth crafts), Tasters, bait and caulk, the people's memory |
+| **H3. Lessons** (built, build 89) | the tree (Lessons, and the paper and cloth crafts), Tasters, bait and caulk, the people's memory |
 | **H4. The kitchen falls** | nuisances, the parry, the Roach Matriarch, **moult 1**. *Act 1 complete: a real test of the whole idea* |
 | **H5. The dog** | his nose, False Trail, the living room, the sofa as a full cloth nest, the Roomba, **moult 2** |
 | **H6. The Professor** | the jar and rescues, the study, laundry, dining |
@@ -319,6 +309,18 @@ When it falls, the people stop using it: tape on the door, takeaway boxes, the l
 - **Stitch it** costs 2 lint. **Brace!** (M) sends the ants to hold the weakest pockets: two ants are worth a stitch.
 - **If it closes,** its eggs are crushed and half the ants in it die. The rest open it again.
 - **Four pockets:** Young queen's pocket, Lint nursery (eggs; the deeper, the faster), Fold (beds for 8), Pulled thread (4 lint, but one more hole).
+
+**Lessons and people who learn, as built (H3).** Asked: H3 as planned ("Go", Dec 24). Means: what hunts you and where you nest should change what the colony is, and the danger should come from people adapting to you.
+- **Earning.** An ant that lives through a foot or a hand close by, or a lost ant you find, carries a lesson: a coloured star over her. It counts when she gets home. The dead teach nothing. Bait teaches when a Taster finds it. The crafts come from living somewhere: building, what still hangs in the morning, pockets that hold.
+- **The same thing teaches less each time in one day:** 3, 2, then 1 four times, then nothing until nightfall.
+- **Spending.** Press **Lessons** (L). The house waits while you read. Nodes cost 3, 8, 14 and 22.
+- **They remember.** Being spotted leaves a red eye and a ring on the floor. The next visitor goes to look there, and sees ants there half as easily again. It fades over the following nights.
+- **Bait.** The Professor puts it beside your busiest trail: on the second night, then whenever Notice is 25 or more. Runners passing it take it home. While it's in the store, an ant eats some every 10 seconds and dies, and it can't pay for eggs. It dries up after a while.
+- **Tasters** eat first. Each bad crumb makes her ill for longer than the one before, so one Taster can handle a few and two can handle a whole bait.
+- **Caulk.** Slippers seals the crack on the second morning, then on any morning when Notice is 45 or more. Ants outside wait under the radiator. Chewers gnaw through, and you can help from outside.
+- **Notice has a floor** that rises with the colony. A big one can't be ignored for long.
+- **The Matriarch wakes on the third night** now, not the second, so there's time to learn. The goal before her is to learn three things.
+- **Left out:** the Tasting room, runners refusing known bait, luring people to the wrong place on purpose, and anything from Grip or Current.
 
 **The biggest risks:**
 - **Hiding has to be fun, not waiting.** H1 exists to find that out cheaply.

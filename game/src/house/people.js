@@ -40,8 +40,9 @@ export const makeFeet = (who) => [0, 1].map((i) => { const g = who === 'slippers
 // A yellow rubber glove holding a sponge; the sponge's underside is at y = 0.
 export function makeHand() {
   const g = new THREE.Group(), add = (geo, m, x, y, z, p = g) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); p.add(q); return q; }, glove = psx({ color: '#e8c838' }), shade = psx({ color: '#cfae28' });
-  add(new THREE.BoxGeometry(9, 1, 6.2), psx({ color: '#4a8a4a' }), 0, 0.5, 0); add(new THREE.BoxGeometry(9, 1.9, 6.2), psx({ color: '#f0d868' }), 0, 1.95, 0);
-  const r = rng(8); for (let i = 0; i < 18; i++) add(new THREE.SphereGeometry(0.2 + r() * 0.2, 5, 4), psx({ color: '#c8a838' }), -4 + r() * 8, 1.4 + r() * 1.4, r() < 0.5 ? 3.1 : -3.1);
+  const pad = new THREE.Group(); g.add(pad); g.userData.pad = pad; // (the sponge: hidden when the hand brings something else)
+  add(new THREE.BoxGeometry(9, 1, 6.2), psx({ color: '#4a8a4a' }), 0, 0.5, 0, pad); add(new THREE.BoxGeometry(9, 1.9, 6.2), psx({ color: '#f0d868' }), 0, 1.95, 0, pad);
+  const r = rng(8); for (let i = 0; i < 18; i++) add(new THREE.SphereGeometry(0.2 + r() * 0.2, 5, 4), psx({ color: '#c8a838' }), -4 + r() * 8, 1.4 + r() * 1.4, r() < 0.5 ? 3.1 : -3.1, pad);
   const palm = new THREE.SphereGeometry(1, 12, 8); palm.scale(3.9, 1.7, 3.3); add(palm, glove, 1.2, 4.2, 0);
   for (let i = 0; i < 4; i++) { const z = -2.4 + i * 1.6, f = add(new THREE.CapsuleGeometry(0.78, 3.4, 3, 7), i % 2 ? glove : shade, -2.6, 3.7, z); f.rotation.z = Math.PI / 2 - 0.35; const t = add(new THREE.CapsuleGeometry(0.72, 1.6, 3, 7), i % 2 ? glove : shade, -4.9, 2.4, z); t.rotation.z = 0.35; }
   const th = add(new THREE.CapsuleGeometry(0.85, 2.6, 3, 7), glove, 1, 3, 3.6); th.rotation.set(0.5, 0, 1.2);

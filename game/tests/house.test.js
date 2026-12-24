@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import * as S from '../src/house/sim.js';
 import * as Q from '../src/house/nest.js';
 import * as C from '../src/house/cloth.js';
+import * as L from '../src/house/lessons.js';
+import * as T3 from '../src/house/tricks.js';
 import { ahead, clear, field, HOME, idx, LAIR, makeGrid, open, PIECES } from '../src/house/map.js';
 
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) S.tick(s, 0.05); };
@@ -49,7 +51,7 @@ test('being spotted brings them after you, and Notice rises', () => { const s = 
 test('a visit always ends, however many ants are in the open', () => { for (const [w, r] of [['professor', 'poke'], ['slippers', 'breakfast'], ['slippers', 'water'], ['professor', 'snack'], ['slippers', 'dinner'], ['slippers', 'pass']]) { const s = home(); trail(s); S.startVisit(s, w, r); assert.ok(until(s, () => !s.visit, 200), r); } });
 test('nobody walks through furniture', () => { const s = home(), g = S.theGrid(); trail(s); S.startVisit(s, 'slippers', 'breakfast'); for (let i = 0; i < 1600; i++) { S.tick(s, 0.05); for (const a of s.ants) if (a.state !== 'dead') assert.ok(open(g, a.x, a.y), a.state); } });
 test('saves: a night in progress comes back and plays on the same', () => { const s = home(); trail(s); S.startVisit(s, 'slippers', 'breakfast'); run(s, 14); const t = S.deserialize(S.serialize(s)); assert.equal(t.crumbs, s.crumbs); assert.equal(t.ants.length, s.ants.length); assert.equal(t.visit.st, 'in'); run(t, 60); assert.throws(() => S.deserialize('{"v":99}')); });
-test('behind the fridge: not on night one; on night two she wakes', () => { const s = home(); put(s, LAIR.x, LAIR.y + 6); run(s, 0.2); assert.equal(s.ending, null); s.nightN = 2; run(s, 0.2); assert.ok(s.ending); });
+test('behind the fridge: not on night one; on the third she wakes', () => { const s = home(); put(s, LAIR.x, LAIR.y + 6); run(s, 0.2); assert.equal(s.ending, null); s.nightN = 2; run(s, 0.2); assert.equal(s.ending, null); s.nightN = S.LAIR_NIGHT; run(s, 0.2); assert.ok(s.ending); });
 test('paths go round things', () => { const g = makeGrid(), f = field(g, [idx(150, 20)]); let a = [20, 100]; for (let i = 0; i < 80; i++) { const n = ahead(g, f, a[0], a[1]); if (!n) break; assert.ok(clear(g, a[0], a[1], n[0], n[1])); a = n; } assert.ok(Math.hypot(a[0] - 150, a[1] - 20) < 2); });
 test('a whole day passes and the next night is night two', () => { const s = home(); put(s, HOME.x, HOME.y); s.forage = false; assert.ok(until(s, () => s.nightN === 2, 900)); assert.equal(s.stats.stepped, 0); });
 
@@ -101,3 +103,50 @@ test('drawer eggs hatch faster in a deep nursery; Minders stay, the rest walk ho
 test('nobody in the drawer can be seen or trodden on', () => { const s = settle(4); for (const a of C.crew(s)) assert.ok(!S.isOut(a)); });
 test('people use the drawer at breakfast, at dinner and for the washing-up, and not the wall’s needle', () => { for (const [route, n] of [['breakfast', 1], ['dinner', 1], ['dry', 2]]) { const s = settle(2); s.tut.needle = true; S.startVisit(s, 'slippers', route); assert.ok(until(s, () => !s.visit, 200)); assert.equal(s.drawer.squeezes, n, route); } });
 test('a save keeps the drawer, half-sewn and mid-squeeze; older saves have none', () => { const s = settle(3); carve(s, [['queen', 0, 0, 1]]); C.plan(s.drawer, 'fold', 5, 4); C.beginSqueeze(s, () => {}); run(s, 2); const t = S.deserialize(S.serialize(s)); assert.deepEqual(t.drawer, s.drawer); run(t, 20); const o = JSON.parse(S.serialize(home())); delete o.drawer; delete o.budT; const u = S.deserialize(JSON.stringify(o)); run(u, 5); assert.ok(!u.drawer); assert.equal(S.budLock({ ...u, crumbs: 20, ants: u.ants }), ''); });
+
+// ---- H3: lessons, and people who learn ----
+const know = (s, ...ids) => { for (const id of ids) s.mind.know[id] = true; };
+const evs = (s, k) => s.ev.filter((e) => e.k === k);
+test('lessons: twenty, bought in order with their own branch, and worth less each time in a day', () => {
+  const s = home(); assert.equal(Object.values(L.TREE).flat().length, 20); assert.ok(Object.values(L.TREE).every((q) => q.length === 4));
+  assert.deepEqual([0, 0, 0, 0, 0, 0, 0].map(() => L.learn(s, 'shadow')), [3, 2, 1, 1, 1, 1, 0]); assert.equal(s.mind.points.shadow, 9);
+  assert.ok(!S.learnNode(s, 'quiet'), 'not before Dim'); assert.ok(S.learnNode(s, 'dim')); assert.equal(s.mind.points.shadow, 6); assert.ok(!S.learnNode(s, 'dim')); assert.ok(!S.learnNode(s, 'quiet'), 'not enough yet'); s.mind.points.shadow = 8; assert.ok(S.learnNode(s, 'quiet')); assert.ok(!S.learnNode(s, 'tongue'), 'shadow lessons don’t buy Bitter');
+  s.phase = 'evening'; s.phaseT = 1e6; s.plan = []; run(s, 0.1); assert.equal(s.phase, 'night'); assert.equal(L.learn(s, 'shadow'), 3, 'a new day');
+});
+test('a survivor carries the lesson, and it only counts once she is home', () => {
+  const s = home(); S.startVisit(s, 'professor', 'poke'); until(s, () => s.visit.st === 'in'); const v = s.visit, a = put(s, 110, 58); v.x = 98; v.y = 62; v.path = []; v.stomp = { k: 0, t: 0, x: 110, y: 50, fx: v.x, fy: v.y, fyaw: 0, yaw: 0, st: 'up' }; v.eye = 0; run(s, S.K.stompWarn + 0.6);
+  assert.equal(a.state, 'you'); assert.equal(a.les, 'shadow'); assert.equal(s.mind.points.shadow, 0); s.visit = null; s.light = false; put(s, HOME.x, HOME.y); run(s, 0.2); assert.equal(a.les, null); assert.equal(s.mind.points.shadow, 3);
+});
+test('the dead teach nothing', () => { const s = home(), a = S.you(s); put(s, 110, 50); a.les = 'shadow'; a.state = 'dead'; a.deadT = 0; s.respawnT = 0.1; run(s, 30); assert.equal(s.mind.points.shadow, 0); });
+test('bait goes by your busiest trail, a runner brings it home, and somebody dies of it', () => {
+  const s = home(); trail(s); run(s, 5); S.startVisit(s, 'professor', 'bait'); s.forage = false; assert.ok(until(s, () => T3.baits(s).length, 60)); const b = T3.baits(s)[0]; assert.ok(s.trails[0].pts.some((p) => Math.hypot(p[0] - b.x, p[1] - b.y) < 3)); until(s, () => !s.visit, 90);
+  s.forage = true; s.bad = 0; s.crumbs = 0; const n = S.counts(s).all; assert.ok(until(s, () => s.bad > 0, 90)); assert.ok(until(s, () => s.stats.poisoned > 0, 60)); assert.ok(S.counts(s).all < n);
+});
+test('a Taster eats it first: nobody dies, she is ill for a while, and the colony learns', () => {
+  const s = home(); s.forage = false; s.crumbs = 10; s.bad = 2; const t = s.ants.find((a) => a.kind === 'runner'); t.kind = 'taster'; const n = S.counts(s).all; assert.ok(until(s, () => t.sick > 0, 10)); assert.ok(until(s, () => s.bad === 0, 60)); assert.equal(S.counts(s).all, n); assert.equal(s.stats.poisoned, 0); assert.equal(s.mind.points.bitter, 5); assert.equal(s.crumbs, 8);
+});
+test('ten bad crumbs are too many for one Taster, but two lose far fewer than none', () => { const n = [0, 1, 2].map((k) => { const s = home(); s.forage = false; s.crumbs = 20; s.bad = 10; for (const a of s.ants.filter((q) => q.kind === 'runner').slice(0, k)) a.kind = 'taster'; until(s, () => s.bad === 0, 300); return s.stats.poisoned; }); assert.ok(n[0] > n[1] && n[1] > n[2] && n[2] <= 2, n.join()); });
+test('bait in the store pays for nothing', () => { const s = home(); s.crumbs = 5; s.bad = 3; assert.equal(S.good(s), 2); assert.match(S.eggLock(s), /good crumbs/); assert.ok(!S.layEgg(s)); });
+test('Bitter: the second stomach makes food of it, and the born bitter don’t die of it', () => {
+  const s = home(); know(s, 'tongue', 'skin', 'stomach'); s.forage = false; s.crumbs = 10; s.bad = 2; s.ants.find((a) => a.kind === 'runner').kind = 'taster'; until(s, () => s.bad === 0, 40); assert.equal(s.crumbs, 12);
+  const t = home(); t.forage = false; t.crumbs = 10; t.bad = 5; for (const a of t.ants) a.imm = true; until(t, () => t.bad === 0, 90); assert.equal(t.stats.poisoned, 0); assert.equal(t.crumbs, 5);
+});
+test('caulk shuts ants out until Chewers are through; then they come home', () => {
+  const s = home(); trail(s); run(s, 6); const out = s.ants.filter((a) => a.state === 'out').length; assert.ok(out); T3.seal(s, () => {}); s.forage = false; assert.ok(until(s, () => s.ants.some((a) => a.state === 'shut'), 40)); assert.ok(T3.shut(s));
+  assert.ok(until(s, () => !s.seal, 120), 'chewed through'); assert.ok(until(s, () => !s.ants.some((a) => a.state === 'shut' || a.state === 'back' || a.state === 'walk'), 60)); assert.ok(evs(s, 'unsealed').length);
+});
+test('sealed in with no Chewers, the others still get out in the end', () => { const s = home(); for (const a of s.ants) if (a.kind === 'chewer') a.kind = 'runner'; T3.seal(s, () => {}); put(s, 60, 60); assert.ok(until(s, () => !s.seal, 400)); });
+test('the back door: caulk doesn’t stop the runners', () => { const s = home(); trail(s); know(s, 'door'); for (const a of s.ants) if (a.kind === 'chewer') a.kind = 'minder'; T3.seal(s, () => {}); s.seal.left = 1e6; const c = s.stats.stored; run(s, 60); assert.ok(s.stats.stored > c + 2, 'stored ' + s.stats.stored); });
+test('they remember where they saw you, go and look there, and forget in time', () => {
+  const s = home(); T3.remember(s, 60, 60); T3.remember(s, 62, 60); assert.equal(s.seenAt.length, 1); assert.ok(T3.watched(s, 61, 62)); assert.ok(!T3.watched(s, 100, 60)); S.startVisit(s, 'slippers', 'water'); assert.equal(evs(s, 'recall').length, 1); assert.ok(until(s, () => !s.visit, 200));
+  for (let i = 0; i < 5; i++) T3.forget(s); assert.equal(s.seenAt.length, 0);
+});
+test('Dim makes ants harder to see, and a place they watch makes it easier', () => {
+  const s = home(); S.startVisit(s, 'professor', 'poke'); until(s, () => s.visit.st === 'in'); put(s, 150, 45); const a = S.marks(s, s.visit).sum; know(s, 'dim'); const b = S.marks(s, s.visit).sum; assert.ok(Math.abs(b / a - 0.6) < 0.01); T3.remember(s, 150, 45); assert.ok(Math.abs(S.marks(s, s.visit).sum / b - 1.5) < 0.01);
+});
+test('the crafts change the rules of paper and cloth', () => {
+  const s = home(), r = { k: 'nook', x: 1, y: 2 }, g = Q.grip(r, s); know(s, 'paste'); assert.ok(Math.abs(Q.grip(r, s) / g - 4 / 3) < 0.01);
+  const d = C.newDrawer(), q = { id: 1, k: 'nursery', x: 5, y: 2 }; d.rooms.push(q); const p = C.press(d, q); d.easy = 1; assert.equal(C.press(d, q), p - 1);
+  s.drawer = C.newDrawer(); s.mind.points.cloth = 3; assert.ok(S.learnNode(s, 'double')); assert.equal(s.drawer.easy, 1);
+});
+test('a save from before the lessons still opens', () => { const s = home(), j = JSON.parse(S.serialize(s)); for (const k of ['mind', 'seenAt', 'bad', 'eatT', 'seal']) delete j[k]; const t = S.deserialize(JSON.stringify(j)); run(t, 20); assert.equal(L.known(t), 0); assert.ok(!Number.isNaN(t.notice) && !Number.isNaN(t.crumbs)); });

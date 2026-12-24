@@ -10,7 +10,9 @@ import { disposeTree } from '../render/dispose.js';
 import { buildKitchen, drawClock } from './kitchen.js';
 import { makeFeet, makeHand } from './people.js';
 import { CELLAR, DOOR, H, HOME, LAIR, PIECES, W } from './map.js';
-import { K, visAt, you } from './sim.js';
+import { BACK, T as TRICK } from './tricks.js';
+import { has } from './lessons.js';
+import { K, LAIR_NIGHT, visAt, you } from './sim.js';
 
 const ACROSS = 16.5, PITCH = CAMERA.surfacePitch, ANT = 1.7 / 16;
 const UP = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), c0 = new THREE.Color(), c1 = new THREE.Color();
@@ -21,6 +23,9 @@ const LIGHT = {
   day: { sky: '#f4f4ea', gnd: '#7a7060', h: 1.9, sun: '#fff4da', s: 1.3, bg: '#221c16' }, evening: { sky: '#e8a878', gnd: '#4a3438', h: 1.05, sun: '#ff9a5a', s: 0.8, bg: '#140c0c' },
 };
 const LAMP = { sky: '#fff2d0', gnd: '#8a7a60', h: 2.1, sun: '#fff0c8', s: 1.35, bg: '#1e1812' };
+
+// A lesson carried home shows over the ant, in its branch's colour.
+export const LESSON = { shadow: '#9a8cff', bitter: '#b8e04a', kin: '#ff9ac0', paper: '#f0dcb0', cloth: '#7ad0f0' };
 
 export class HouseView {
   constructor() {
@@ -42,13 +47,18 @@ export class HouseView {
     this.marks = new Crowd(this.dyn, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false }));
     this.stuff = new Crowd(this.dyn, psx({}));
     this.dust = new Crowd(this.dyn, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false }));
-    this.geo = { disc: new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), ring: new THREE.RingGeometry(0.78, 1, 22).rotateX(-Math.PI / 2), puff: new THREE.IcosahedronGeometry(1, 1), cereal: new THREE.TorusGeometry(1.7, 0.72, 7, 14).rotateX(Math.PI / 2), kibble: new THREE.CylinderGeometry(1, 1.05, 1.2, 9), sugar: new THREE.BoxGeometry(0.62, 0.62, 0.62), pea: new THREE.SphereGeometry(1.5, 12, 9), toast: new THREE.DodecahedronGeometry(1.35, 0), pasta: new THREE.TorusGeometry(2, 0.65, 7, 10, Math.PI * 1.1).rotateX(Math.PI / 2), scrap: new THREE.BoxGeometry(1.9, 0.08, 1.3), bit: new THREE.DodecahedronGeometry(0.36, 0), egg: new THREE.SphereGeometry(0.42, 8, 6).scale(1.5, 1, 1), chevron: new THREE.ConeGeometry(0.8, 1.6, 4).rotateX(Math.PI) };
+    this.dust2 = new Crowd(this.dyn, new THREE.MeshBasicMaterial({}));
+    this.geo = { disc: new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2), ring: new THREE.RingGeometry(0.78, 1, 22).rotateX(-Math.PI / 2), puff: new THREE.IcosahedronGeometry(1, 1), cereal: new THREE.TorusGeometry(1.7, 0.72, 7, 14).rotateX(Math.PI / 2), kibble: new THREE.CylinderGeometry(1, 1.05, 1.2, 9), sugar: new THREE.BoxGeometry(0.62, 0.62, 0.62), pea: new THREE.SphereGeometry(1.5, 12, 9), toast: new THREE.DodecahedronGeometry(1.35, 0), pasta: new THREE.TorusGeometry(2, 0.65, 7, 10, Math.PI * 1.1).rotateX(Math.PI / 2), scrap: new THREE.BoxGeometry(1.9, 0.08, 1.3), cap: new THREE.CylinderGeometry(2.3, 2.1, 0.7, 18), gel: new THREE.SphereGeometry(1.8, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), star: new THREE.OctahedronGeometry(0.42, 0), blob: new THREE.IcosahedronGeometry(1, 2), bit: new THREE.DodecahedronGeometry(0.36, 0), egg: new THREE.SphereGeometry(0.42, 8, 6).scale(1.5, 1, 1), chevron: new THREE.ConeGeometry(0.8, 1.6, 4).rotateX(Math.PI) };
     this.people = {}; for (const w of ['slippers', 'professor']) { this.people[w] = makeFeet(w); for (const f of this.people[w]) { f.visible = false; sc.add(f); } }
     this.hand = makeHand(); this.hand.visible = false; sc.add(this.hand);
     this.rod = new THREE.Group(); { const m = psx({ color: '#d4dae4', emissive: '#262a32' }), q = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 14, 10).rotateZ(Math.PI / 2), m), e = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.8, 10).rotateZ(Math.PI / 2), m); q.position.x = -3; e.position.x = -10.9; this.rod.add(q, e); this.rod.visible = false; sc.add(this.rod); }
     const soft = canvasTexture(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 4, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.65, 'rgba(0,0,0,0.75)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, { wrap: false });
     this.shadows = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: soft, transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = 4; m.position.y = 0.14; sc.add(m); return m; });
     this.target_ = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: 0.9, depthWrite: false })); this.target_.renderOrder = 5; sc.add(this.target_);
+    // The places they remember: an eye on the floor, and a ring round what they watch.
+    const eyeT = canvasTexture(128, 64, (g) => { g.clearRect(0, 0, 128, 64); g.strokeStyle = '#ff7a5a'; g.fillStyle = '#ff7a5a'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(8, 32); g.quadraticCurveTo(64, -14, 120, 32); g.quadraticCurveTo(64, 78, 8, 32); g.stroke(); g.beginPath(); g.arc(64, 32, 12, 0, 7); g.fill(); }, { wrap: false });
+    this.eyes = [0, 1, 2, 3].map(() => { const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ map: eyeT, transparent: true, opacity: 0.7, depthWrite: false }), r = new THREE.MeshBasicMaterial({ color: '#ff7a5a', transparent: true, opacity: 0.35, depthWrite: false }), e = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5).rotateX(-Math.PI / 2), m), c = new THREE.Mesh(new THREE.RingGeometry(TRICK.near - 0.45, TRICK.near, 48).rotateX(-Math.PI / 2), r); e.renderOrder = c.renderOrder = 3; g.add(e, c); g.position.y = 0.15; g.visible = false; g.userData = { m, r }; sc.add(g); return g; });
+    this.tube = new THREE.Group(); { const m = psx({ color: '#f2f0ea' }), q = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 9, 12).rotateZ(Math.PI / 2), m), e = new THREE.Mesh(new THREE.ConeGeometry(0.9, 4, 10).rotateZ(Math.PI / 2), psx({ color: '#c8453a' })); e.position.x = -6.4; this.tube.add(q, e); this.tube.visible = false; sc.add(this.tube); }
     this.matriarch = matriarch(); sc.add(this.matriarch.group);
     this.target = new THREE.Vector3(DOOR.x, 0, DOOR.y - 8); this.zoom = 1; this.shake = 0; this.puffs = []; this.lamp = 0; this.fridgeK = 0; this.cur = null; this.t = 0; this.ray = new THREE.Raycaster(); this.minute = '';
   }
@@ -70,7 +80,7 @@ export class HouseView {
     this.fridgeK = lerp(this.fridgeK, v && v.busy === 'fridge' && v.wait > 0 ? 3 : 1, Math.min(1, dt * 6));
     this.pt.fridge.intensity = 26 * (0.25 + 0.75 * dark) * this.fridgeK; K2.strips.fridge.material.opacity = Math.min(1, 0.55 * dark * this.fridgeK + (this.fridgeK - 1) * 0.3);
     this.pt.cellar.intensity = (18 + 5 * Math.sin(t * 1.7)) * dark; K2.strips.cellar.material.opacity = (0.5 + 0.1 * Math.sin(t * 1.7)) * dark; K2.strips.oven.material.opacity = 0.35 * dark; K2.strips.moon.material.opacity = 0.2 * dark;
-    const lair = s.nightN >= 2 && s.phase === 'night' ? 1 : 0.35; this.pt.lair.intensity = 30 * lair * (0.8 + 0.2 * Math.sin(t * 2.2));
+    const lair = s.nightN >= LAIR_NIGHT && s.phase === 'night' ? 1 : 0.35; this.pt.lair.intensity = 30 * lair * (0.8 + 0.2 * Math.sin(t * 2.2));
     const inD = a && a.state !== 'dead' ? a : null; this.pt.you.intensity = inD ? 4 + 10 * dark : 0; if (inD) this.pt.you.position.set(inD.x, 4.5, inD.y + 1);
     // Footsteps: light under the hall door, or the basement's green brightening.
     const com = v && v.st === 'coming' ? Math.min(1, v.t / v.warn) : 0, hall = v && v.from.x > 165 && v.from.y > 30; const lit = com > 0 ? 0.35 + 0.65 * com * (0.8 + 0.2 * Math.sin(t * 9)) : 0;
@@ -85,7 +95,7 @@ export class HouseView {
       q.k = lerp(q.k, hid ? (q.kind === 'towel' || q.kind === 'paper' ? 0.42 : 0.13) : 1, Math.min(1, dt * 7)); for (const m of q.mats) { m.opacity = q.k; m.depthWrite = q.k > 0.9; } q.group.visible = q.k > 0.02; }
 
     // ---- ants, food, trails ----
-    this.crowd.begin(); this.marks.begin(); this.stuff.begin(); this.dust.begin(); const fr = Math.floor(t * 14), see = v && v.st === 'in';
+    this.crowd.begin(); this.marks.begin(); this.stuff.begin(); this.dust.begin(); this.dust2.begin(); const fr = Math.floor(t * 14), see = v && v.st === 'in';
     const put = (B, key, geo, x, y, z, sx, sy, sz, c, ry = 0) => { v3.set(x, y, z); q4.setFromAxisAngle(UP, ry); B.pushAtScale(key, geo, v3, q4, sx, sy, sz, c); };
     for (const T of s.trails) for (let i = 0; i < T.pts.length; i++) { const p = T.pts[i]; put(this.marks, 'dot', this.geo.disc, p[0], 0.12, p[1], 0.3, 1, 0.3, p[2] ? (visAt(p[0], p[1]) === 0 ? '#4ac8b8' : '#9be86e') : '#8a2a22'); }
     if (s.rec) for (const p of s.rec.pts) put(this.marks, 'dot', this.geo.disc, p[0], 0.12, p[1], 0.28, 1, 0.28, '#ffe28a');
@@ -93,20 +103,24 @@ export class HouseView {
       const kd = b.kind === 'queen' ? 1.75 : b.kind === 'princess' ? 1.45 : b.kind === 'you' ? 1.12 : 1, sc = ANT * kd, ry = Math.atan2(-b.dy, b.dx);
       if (b.state === 'dead') { put(this.crowd, 'd', antGeometry('worker', -1), b.x, 0.16, b.y, sc * 1.2, sc * 0.12, sc * 1.25, '#1a100c', ry + b.id); return; }
       const f = b.moved ? (fr + b.id) % WALK_FRAMES : -1, vis = visAt(b.x, b.y);
-      put(this.crowd, 'w' + f, antGeometry('worker', f), b.x, FOOT * sc, b.y, sc, sc, sc, b.kind === 'you' ? '#ffb347' : b.kind === 'queen' ? '#c8603a' : b.kind === 'princess' ? '#e0905a' : b.state === 'lost' ? '#7a8494' : b.kind === 'chewer' ? '#c8903a' : b.kind === 'minder' ? '#d8b0a0' : '#8a4a2c', ry);
+      put(this.crowd, 'w' + f, antGeometry('worker', f), b.x, FOOT * sc, b.y, sc, sc, sc, b.kind === 'you' ? '#ffb347' : b.kind === 'queen' ? '#c8603a' : b.kind === 'princess' ? '#e0905a' : b.state === 'lost' ? '#7a8494' : b.kind === 'chewer' ? '#c8903a' : b.kind === 'minder' ? '#d8b0a0' : b.kind === 'taster' ? '#9ab04a' : '#8a4a2c', ry);
       put(this.marks, 'sh', this.geo.disc, b.x, 0.08, b.y, 0.62 * kd, 1, 0.4 * kd, '#0a0a10', ry);
       if (b.carry) put(this.stuff, 'bit', this.geo.bit, b.x + b.dx * 0.75, 0.5, b.y + b.dy * 0.75, 1, 1, 1, FOODC[b.carry] || '#d8a24a', b.id);
+      if (b.les) put(this.dust2, 'star', this.geo.star, b.x, 1.9 + Math.sin(t * 5 + b.id) * 0.2, b.y - 0.3, 1, 1.35, 1, LESSON[b.les], t * 3 + b.id);
       if (see && vis > 0 && b.kind !== 'you') put(this.marks, 'seen', this.geo.ring, b.x, 0.13, b.y, 1, 1, 1, vis > 0.6 ? '#ff5a3a' : '#e8a03a');
     };
     for (const b of s.ants) if (b.state !== 'home' && b.state !== 'den') ant(b);
     if (inD) { const vis = visAt(inD.x, inD.y), r = 1.25 + 0.08 * Math.sin(t * 5); put(this.marks, 'you', this.geo.ring, inD.x, 0.16, inD.y, r, 1, r, vis === 0 ? '#58e8d8' : see ? (Math.sin(t * 18) > 0 ? '#ff4a2a' : '#ffb04a') : '#ffd34d'); }
     for (const f of s.foods) drawFood(this, put, f, s, t);
-    if (inD && !inD.carry && s.settled) for (const f of s.foods) if (Math.hypot(f.x - inD.x, f.y - inD.y) < K.reach + 1.4) put(this.stuff, 'chev', this.geo.chevron, f.x, 5 + Math.sin(t * 5) * 0.4, f.y, 1, 1, 1, '#ffd34d', t * 2);
+    if (inD && !inD.carry && s.settled) for (const f of s.foods) if (Math.hypot(f.x - inD.x, f.y - inD.y) < K.reach + 1.4) put(this.stuff, 'chev', this.geo.chevron, f.x, 5 + Math.sin(t * 5) * 0.4, f.y, 1, 1, 1, f.type === 'syrup' ? '#ff6a4a' : '#ffd34d', t * 2);
     if (!s.settled && s.phase === 'cross' || (a && a.carry)) put(this.stuff, 'chev', this.geo.chevron, HOME.x + 1, 8.5 + Math.sin(t * 5) * 0.5, HOME.y, 1.5, 1.5, 1.5, '#ffd34d', t * 2);
     if (s.ants.some((b) => b.bud && b.kind === 'princess')) put(this.stuff, 'chev', this.geo.chevron, SPOT.x, 9 + Math.sin(t * 5) * 0.5, SPOT.y + 4, 1.5, 1.5, 1.5, '#ffd34d', t * 2);
     { const q = s.drawer && s.drawer.squeeze, w = q && q.st === 'open' ? 9 : 0; this.slide = lerp(this.slide || 0, w, Math.min(1, dt * (w ? 5 : 22))); for (const m of K2.towelDrawer) m.position.z = m.userData.z + this.slide; }
+    this.eyes.forEach((g, i) => { const q = s.seenAt[i]; g.visible = !!q; if (q) { const o = Math.min(1, q.n / 1.5); g.position.x = q.x; g.position.z = q.y; g.userData.m.opacity = 0.35 + 0.4 * o; g.userData.r.opacity = (0.16 + 0.2 * o) * (v ? 1.4 : 1); } });
+    if (s.seal) { const k = 0.55 + 0.45 * s.seal.left / TRICK.seal; for (const [y, z, r] of [[0.9, 0, 1.5], [1.9, 0.5, 1.2], [0.7, 1.4, 1.1], [0.8, -1.4, 1.2], [2.6, -0.3, 0.8]]) put(this.stuff, 'blob', this.geo.blob, HOME.x - 0.7, y * k, HOME.y + z * k, r * k * 0.8, r * k, r * k, '#f4f1ea'); }
+    if (has(s, 'door')) put(this.marks, 'hole', this.geo.disc, BACK.x - 1.6, 0.14, BACK.y, 1, 1, 1.2, '#050305');
     for (const p of this.puffs) { p.t += dt; const w = p.t / p.d; put(this.dust, 'p', this.geo.puff, p.x + p.vx * w * 0.6, 0.4 + w * 1.6, p.z + p.vz * w * 0.6, p.s * (0.5 + w), p.s * (0.5 + w) * 0.6, p.s * (0.5 + w), p.c); } this.puffs = this.puffs.filter((p) => p.t < p.d);
-    this.crowd.end(); this.marks.end(); this.stuff.end(); this.dust.end();
+    this.crowd.end(); this.marks.end(); this.stuff.end(); this.dust.end(); this.dust2.end();
     this.target_.visible = s.tx != null; if (s.tx != null) { this.target_.position.set(s.tx, 0.18, s.ty); this.target_.scale.setScalar(0.75 + 0.15 * Math.sin(t * 9)); }
 
     // ---- people ----
@@ -115,9 +129,10 @@ export class HouseView {
     [0, 1].forEach((i) => { const q = v && v.st === 'in' && v.feet && v.feet[i], st = v && v.stomp && v.stomp.k === i ? v.stomp : null; if (!q) return sh(i, 0, 0, 1, 1, 0, 0);
       if (st && st.st !== 'down') { const g = st.st === 'fall' ? 1 : Math.min(1, st.t / K.stompWarn); sh(i, st.x, st.y, lerp(7, K.footL * 1.35, g), lerp(3, K.footW * 1.5, g), -st.yaw, 0.35 + 0.5 * g); }
       else if (v.swing && v.swing.k === i) sh(i, v.swing.tx, v.swing.ty, K.footL * 1.25, K.footW * 1.4, -v.swing.tyaw, 0.25 + 0.4 * v.swing.u); else sh(i, q.x, q.y, K.footL * 1.2, K.footW * 1.35, -q.yaw, 0.55); });
-    const h = v && v.hand; this.hand.visible = !!h; if (h) { const w = h.st === 'wipe' ? Math.sin(t * 22) * 0.9 : 0; this.hand.position.set(h.x + w, h.h, h.y); this.hand.rotation.y = -0.5 + w * 0.1; sh(2, h.x, h.y, 7.5, 6, 0, 0.6 * (1 - h.h / 26)); } else sh(2, 0, 0, 1, 1, 0, 0);
+    const h = v && v.hand; this.hand.visible = !!h; this.hand.userData.pad.visible = !(h && h.bait); if (h) { const w = h.st === 'wipe' ? Math.sin(t * 22) * 0.9 : 0; this.hand.position.set(h.x + w, h.h, h.y); this.hand.rotation.y = -0.5 + w * 0.1; sh(2, h.x, h.y, 7.5, 6, 0, 0.6 * (1 - h.h / 26)); } else sh(2, 0, 0, 1, 1, 0, 0);
     // The knitting needle, in at the crack.
     const nq = s.nest.needle, nd = v && v.busy === 'needle' && v.wait > 0; this.rod.visible = !!nd; if (nd) { const u = nq ? nq.u : 0, hx = HOME.x + 10.5 - u * 5; this.rod.position.set(hx, 1.6, HOME.y); this.rod.rotation.y = nq ? (nq.a - Math.PI / 2) * 0.25 : 0; this.hand.visible = true; this.hand.position.set(hx + 2, 0.4, HOME.y); this.hand.rotation.y = -0.2; sh(2, hx + 2, HOME.y, 7.5, 6, 0, 0.6); }
+    const ck = v && v.busy === 'caulk' && v.wait > 0; this.tube.visible = !!ck; if (ck) { const x = HOME.x + 9.5, z = HOME.y + Math.sin(t * 2.4) * 1.3; this.tube.position.set(x, 2.4, z); this.hand.visible = true; this.hand.userData.pad.visible = false; this.hand.position.set(x + 2, 1, z); this.hand.rotation.y = -0.2; sh(2, x + 2, z, 7.5, 6, 0, 0.6); }
     this.matriarch.pose(t, s.ending ? s.ending.t : -1, lair);
 
     // ---- camera ----
@@ -136,10 +151,11 @@ export class HouseView {
 
 export function clockText(s) { const len = K[s.phase] || 1, a = { night: [22.5, 30.5], morning: [30.5, 33], day: [33, 41.5], evening: [41.5, 46.5] }[s.phase] || [22.3, 22.4], h = a[0] + (a[1] - a[0]) * Math.min(1, s.phaseT / len), m = Math.floor(((h % 1) * 60) / 5) * 5; return `${((Math.floor(h) + 11) % 12) + 1}:${String(m).padStart(2, '0')}`; }
 
-const FOODC = { cereal: '#e0a040', kibble: '#9a6034', sugar: '#fffaf0', pea: '#7ac84a', toast: '#c88a48', pasta: '#f0dc98', scrap: '#efe9da' };
+const FOODC = { cereal: '#e0a040', kibble: '#9a6034', sugar: '#fffaf0', pea: '#7ac84a', toast: '#c88a48', pasta: '#f0dc98', scrap: '#efe9da', syrup: '#c8d83a' };
 function drawFood(V, put, f, s, t) {
   const c = FOODC[f.type], G = V.geo, k = 0.55 + 0.45 * Math.min(1, f.amt / f.max), fall = f.fellT != null ? Math.max(0, 1 - (s.t - f.fellT) / 0.5) : 0, y = fall * 24;
-  if (f.type === 'sugar') { for (let i = 0; i < f.amt; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.75; put(V.stuff, 'sugar', G.sugar, f.x + Math.cos(a) * r, 0.32 + y, f.y + Math.sin(a) * r, 1, 1, 1, i % 3 ? c : '#e8eef4', i); } }
+  if (f.type === 'syrup') { put(V.stuff, 'cap', G.cap, f.x, 0.35, f.y, 1, 1, 1, '#c84a3a'); put(V.stuff, 'gel', G.gel, f.x, 0.6, f.y, 1, 0.25 + 0.5 * k, 1, Math.sin(t * 3) > 0.6 ? '#e4f06a' : c); }
+  else if (f.type === 'sugar') { for (let i = 0; i < f.amt; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.75; put(V.stuff, 'sugar', G.sugar, f.x + Math.cos(a) * r, 0.32 + y, f.y + Math.sin(a) * r, 1, 1, 1, i % 3 ? c : '#e8eef4', i); } }
   else if (f.type === 'toast') { const n = Math.ceil(f.amt / 3); for (let i = 0; i < n; i++) put(V.stuff, 'toast', G.toast, f.x + Math.cos(i * 2.1) * (i ? 1.8 : 0), 0.8 + y, f.y + Math.sin(i * 2.1) * (i ? 1.5 : 0), i ? 0.6 : 1, i ? 0.5 : 0.75, i ? 0.6 : 0.9, i % 2 ? '#a86a30' : c, i * 1.7); }
   else if (f.type === 'scrap') { const n = Math.min(12, Math.ceil(f.amt / 3) + 1); for (let i = 0; i < n; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.8; put(V.stuff, 'scrap', G.scrap, f.x + Math.cos(a) * r, 0.12 + i * 0.05 + y, f.y + Math.sin(a) * r * 0.8, 1, 1, 1, i % 3 ? c : '#cfc6ae', i * 1.9); } }
   else put(V.stuff, f.type, G[f.type], f.x, { cereal: 0.72, kibble: 0.6, pea: 1.5, pasta: 0.65 }[f.type] * k + y, f.y, k, k, k, c, f.id);

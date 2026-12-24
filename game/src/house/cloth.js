@@ -2,6 +2,8 @@
 // the wall (nest.js), and the opposite habit. The drawer is full; you hollow pockets out of it. Each time someone uses
 // it, it shuts on you: a pocket holds only if it has as many stitches as the squeeze pushes on it. Rules only: no DOM,
 // no renderer. Places are in cells, x across and y down.
+import { has } from './lessons.js';
+
 export const NW = 14, NH = 6;
 export const SPOT = { x: 106, y: 22 };                            // where ants climb up to it: under the counter by the fridge
 export const MOUTH = { x: 13.6, y: 5.6 };                         // where they come into the pile
@@ -28,7 +30,8 @@ export function depth(r) { const { w, h } = area(r); return Math.min(2, r.x, NW 
 const gap = (a, b) => { const A = area(a), B = area(b); return Math.max(a.x - b.x - B.w, b.x - a.x - A.w, a.y - b.y - B.h, b.y - a.y - A.h); };
 export const beside = (d, r) => d.rooms.filter((q) => q !== r && q.id !== r.id && gap(q, r) < 2);
 // The stitches it needs: the wood takes the strain at the sides, and every hole close by makes it worse.
-export const press = (d, r) => 1 + depth(r) + beside(d, r).length;
+// (Double stitch, once learned, takes one off.)
+export const press = (d, r) => Math.max(0, 1 + depth(r) + beside(d, r).length - (d.easy || 0));
 export const warm = (r) => [1.3, 1.8, 2.6][depth(r)];
 
 export const beds = (d) => (d ? N.beds + 8 * done(d, 'fold').length : 0);
@@ -74,7 +77,7 @@ export function tickDrawer(s, dt, say, kill, hatch) {
   });
   if (q) { if (!q.n) q.n = spot(); const r = done(d, 'queen')[0]; go(q.n, r ? middle(r) : { x: MOUTH.x - 0.8, y: MOUTH.y - 0.2 }, N.walk * (d.brace ? 1.4 : 0.7), dt); }
   // Eggs: each lies in a pocket, and the pocket's warmth hatches it.
-  const slots = eggSlots(d), mind = 1 + 0.1 * Math.min(4, L.filter((a) => a.kind === 'minder').length);
+  const slots = eggSlots(d), mind = (1 + 0.1 * Math.min(4, L.filter((a) => a.kind === 'minder').length)) * (has(s, 'pile') ? 1.4 : 1);
   d.eggs.forEach((e, i) => { e.t += dt * (slots[i] && slots[i].k === 'nursery' ? warm(slots[i]) : 1) * mind; });
   for (const e of d.eggs.filter((g) => g.t >= hatch.time)) { d.eggs.splice(d.eggs.indexOf(e), 1); hatch.born(e.kind); }
   if (d.squeeze) tickSqueeze(s, d, dt, say, kill);
@@ -97,7 +100,7 @@ export function beginSqueeze(s, say) { const d = s.drawer; if (!d || d.squeeze) 
 function tickSqueeze(s, d, dt, say, kill) {
   const q = d.squeeze; q.t += dt;
   if (q.st === 'open') { if (q.t < N.warn) return; q.st = 'shut'; q.t = 0; d.squeezes++; say(s, 'drawerShut', '', SPOT.x, SPOT.y); squash(s, d, say, kill); return; }
-  if (q.t > 1.1) { d.squeeze = null; d.brace = false; say(s, 'squeezeOver', String(q.fell || 0)); }
+  if (q.t > 1.1) { if (has(s, 'spring')) for (const r of d.rooms) if (r.pulled && !r.done && !r.got) { r.got = area(r).cost; r.done = true; } d.squeeze = null; d.brace = false; say(s, 'squeezeOver', String(q.fell || 0)); }
 }
 function squash(s, d, say, kill) {
   const br = braced(s), bad = d.rooms.filter((r) => r.got > 0 && r.st + (br.get(r.id) || 0) < press(d, r)), slots = eggSlots(d); d.squeeze.fell = bad.length;

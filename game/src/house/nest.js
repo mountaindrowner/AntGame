@@ -2,6 +2,8 @@
 // one rule of its own. Paper (slice H2): chambers that touch make one comb, and a comb holds only as much as what
 // it's stuck to. Rules only: no DOM, no renderer. Places are in cells, x across and y down.
 import { beds } from './cloth.js';
+import { has } from './lessons.js';
+import { gnaw } from './tricks.js';
 
 export const NW = 24, NH = 14;
 export const CRACK = { x: 6.5, y: 13.6 };                         // where the crack comes in, at the foot of the wall
@@ -36,16 +38,16 @@ export const damp = (x, y) => x >= 15 && x <= 19 && y >= 5;
 
 export const newNest = () => ({ medium: 'paper', rooms: [], nextId: 1, scrap: 0, creakT: 0, move: false, needle: null });
 export const done = (n, k) => n.rooms.filter((r) => r.k === k && r.done);
-export const cap = (s) => { const n = s.nest; return { crumbs: N.crumbs + 30 * done(n, 'cache').length, scrap: N.scrap, ants: N.ants + 10 * done(n, 'roost').length + beds(s.drawer), eggs: N.eggs + 4 * done(n, 'nursery').length + 2 * done(n, 'nook').length }; };
-export const eggCost = (s) => 4 - (done(s.nest, 'drip').length ? 1 : 0);
+export const cap = (s) => { const n = s.nest; return { crumbs: N.crumbs + 30 * done(n, 'cache').length, scrap: N.scrap, ants: N.ants + 10 * done(n, 'roost').length + beds(s.drawer), eggs: N.eggs + 4 * done(n, 'nursery').length + 2 * done(n, 'nook').length + (has(s, 'mothers') ? 3 : 0) }; };
+export const eggCost = (s) => 4 - (done(s.nest, 'drip').length ? 1 : 0) - (has(s, 'mothers') ? 1 : 0);
 // How fast eggs hatch: a nursery helps, the hot pipe more, and each Minder at home.
-export function warmth(s) { const L = done(s.nest, 'nursery'), m = Math.min(4, s.ants.filter((a) => a.kind === 'minder' && a.state === 'home').length); return (L.some((r) => touches(r, 'hot')) ? 1.7 : L.length ? 1.3 : 1) * (1 + 0.15 * m); }
+export function warmth(s) { const L = done(s.nest, 'nursery'), m = Math.min(4, s.ants.filter((a) => a.kind === 'minder' && a.state === 'home').length); return ((L.some((r) => touches(r, 'hot')) ? 1.7 : L.length ? 1.3 : 1) + (L.length && has(s, 'lined') ? 0.7 : 0)) * (1 + 0.15 * m); }
 
 const area = (r) => ROOMS[r.k];
 export function contacts(r) { const { w, h } = area(r), out = []; for (let i = 0; i < w; i++) { out.push([r.x + i, r.y - 1, 0, r.x + i, r.y], [r.x + i, r.y + h, 2, r.x + i, r.y + h - 1]); } for (let j = 0; j < h; j++) out.push([r.x - 1, r.y + j, 1, r.x, r.y + j], [r.x + w, r.y + j, 1, r.x + w - 1, r.y + j]); return out; }
 export const touches = (r, k) => contacts(r).some(([x, y]) => fixAt(x, y) === k);
 // What this one chamber is stuck to. Damp paper grips half as well.
-export function grip(r) { let v = 0; for (const [x, y, side, ix, iy] of contacts(r)) { const k = fixAt(x, y); if (k) v += HOLD[k][side] * (damp(ix, iy) ? 0.5 : 1); } return v; }
+export function grip(r, s) { const wet = s && has(s, 'wax') ? 1 : 0.5; let v = 0; for (const [x, y, side, ix, iy] of contacts(r)) { const k = fixAt(x, y); if (k) v += HOLD[k][side] * (damp(ix, iy) ? wet : 1); } return s && has(s, 'paste') ? v * 4 / 3 : v; }
 const beside = (a, b) => { const A = area(a), B = area(b), ox = Math.min(a.x + A.w, b.x + B.w) - Math.max(a.x, b.x), oy = Math.min(a.y + A.h, b.y + B.h) - Math.max(a.y, b.y); return (ox > 0 && oy === 0) || (oy > 0 && ox === 0); };
 // Weight: the paper itself, and what's in it now (or, `full`, what it could hold).
 export function weight(s, r, full) {
@@ -59,7 +61,7 @@ export function weight(s, r, full) {
 export function combs(s, extra) {
   const L = extra ? [...s.nest.rooms, extra] : s.nest.rooms, seen = new Set(), out = [];
   for (const r of L) { if (seen.has(r)) continue; const g = [r]; seen.add(r); for (let i = 0; i < g.length; i++) for (const q of L) if (!seen.has(q) && beside(g[i], q)) { seen.add(q); g.push(q); }
-    const c = { rooms: g, hold: 0, wt: 0, full: 0 }; for (const q of g) { c.hold += grip(q); c.wt += weight(s, q); c.full += weight(s, q, true); } out.push(c); }
+    const c = { rooms: g, hold: 0, wt: 0, full: 0 }; for (const q of g) { c.hold += grip(q, s); c.wt += weight(s, q); c.full += weight(s, q, true); } out.push(c); }
   return out;
 }
 // Can it go here? '' if so, else why not. (Checked as if every plan were finished.)
@@ -91,7 +93,7 @@ const inRoom = (r, a) => ({ x: r.x + 0.5 + ((a.id * 37) % 100) / 100 * (area(r).
 export const nestSpot = () => ({ x: CRACK.x + rnd(-0.4, 0.4), y: CRACK.y, dx: 0, dy: -1, m: false });
 
 export function tickNest(s, dt, say, kill) {
-  const n = s.nest, hush = !!s.scatter; let loud = 0; const safe = n.move ? refuge(n) : null;
+  const n = s.nest, hush = !!s.scatter; let loud = 0; const safe = n.move ? refuge(n) : null, biters = s.seal && s.ants.some((a) => a.kind === 'chewer' && a.state === 'home' && !a.sick);
   for (const a of s.ants) {
     if (a.state === 'den') continue;
     if (a.state !== 'home') { if (a.job) { drop(s, a); } a.n = null; continue; }
@@ -99,6 +101,9 @@ export function tickNest(s, dt, say, kill) {
     if (safe) { if (a.job) drop(s, a); go(a, { x: safe.x + a.j * 0.8, y: safe.y + ((a.id * 61) % 100) / 100 - 0.5 }, v * 1.5, dt); continue; }
     if (a.kind === 'queen') { const r = done(n, 'nook')[0]; go(a, r ? middle(r) : FLOOR.queen, v, dt); continue; }
     if (hush) { a.n.m = false; continue; }
+    if (a.sick > 0) { if (a.job) drop(s, a); go(a, { x: 2.6 + a.j * 0.9, y: 13.4 }, v * 0.3, dt); continue; }
+    // Caulked in: every Chewer bites at the plug. With no Chewers the others do, four times as slowly.
+    if (s.seal && (a.kind === 'chewer' || !biters)) { if (a.job) drop(s, a); if (go(a, { x: CRACK.x + a.j * 0.7, y: CRACK.y - 0.1 }, v, dt)) { a.n.m = true; a.n.dx = 0; a.n.dy = 1; loud++; gnaw(s, a.kind === 'chewer' ? dt : dt / 4, say); } continue; }
     if (a.kind === 'chewer') { if (chew(s, a, v, dt, say)) { const r = a.job && n.rooms.find((q) => q.id === a.job.id); if (r && r.y + area(r).h > N.noisy) loud++; continue; } }
     // Otherwise: Minders keep to the nursery, the rest to the roosts, wandering now and then.
     if (!a.idle || (a.idle.t -= dt) < 0) { const L = a.kind === 'minder' ? done(n, 'nursery') : done(n, 'roost'), r = L.length ? L[Math.floor(Math.random() * L.length)] : null; a.idle = { t: rnd(3, 11), p: r && Math.random() < 0.85 ? { x: r.x + rnd(0.5, area(r).w - 0.5), y: r.y + rnd(0.5, area(r).h - 0.4) } : { x: rnd(1.3, 11.6), y: rnd(12.9, 13.6) } }; }
@@ -110,7 +115,7 @@ export function tickNest(s, dt, say, kill) {
   // Too heavy: it creaks, then the worst-held chamber tears off.
   const bad = combs(s).filter((c) => c.wt > c.hold + 0.01); n.bad = bad.flatMap((c) => c.rooms.map((r) => r.id));
   if (!bad.length) n.creakT = Math.max(0, n.creakT - dt * 2);
-  else { if (!n.creakT) say(s, 'creak'); n.creakT += dt; if (n.creakT > N.creak) { n.creakT = 0.01; const r = bad[0].rooms.slice().sort((p, q) => grip(p) - grip(q) || q.y - p.y)[0]; fall(s, r, say); s.notice = Math.min(100, s.notice + 6); s.noticeOn = true; } }
+  else { if (!n.creakT) say(s, 'creak'); n.creakT += dt; if (n.creakT > N.creak) { n.creakT = 0.01; const r = bad[0].rooms.slice().sort((p, q) => grip(p, s) - grip(q, s) || q.y - p.y)[0]; fall(s, r, say); s.notice = Math.min(100, s.notice + 6); s.noticeOn = true; } }
   if (n.needle) tickNeedle(s, dt, say, kill);
   trim(s, say);
 }
@@ -122,13 +127,13 @@ function trim(s, say) { const c = cap(s); if (s.crumbs > c.crumbs) { const k = s
 function drop(s, a) { if (a.job && a.job.has) s.nest.scrap++; a.job = null; }
 // A Chewer: take a scrap from the pile, chew it soft, carry it up, press it on.
 function chew(s, a, v, dt, say) {
-  const n = s.nest, need = (r) => area(r).cost - r.got - s.ants.filter((q) => q !== a && q.job && q.job.id === r.id).length;
+  const n = s.nest, per = has(s, 'fast') ? 2 : 1, need = (r) => Math.ceil((area(r).cost - r.got) / per) - s.ants.filter((q) => q !== a && q.job && q.job.id === r.id).length;
   if (!a.job) { if (n.scrap < 1) return false; const r = n.rooms.find((q) => !q.done && need(q) > 0); if (!r) return false; a.job = { id: r.id, st: 'fetch', t: 0, has: false }; }
   const J = a.job, r = n.rooms.find((q) => q.id === J.id); if (!r || r.done) { drop(s, a); return false; }
   const mill = done(n, 'mill')[0];
   if (J.st === 'fetch') { if (go(a, { x: FLOOR.scrap.x + a.j * 0.9, y: FLOOR.scrap.y }, v, dt)) { if (n.scrap < 1) { a.job = null; return false; } n.scrap--; J.has = true; J.st = 'chew'; J.t = 0; } }
   else if (J.st === 'chew') { a.n.m = false; if ((J.t += dt) > N.chew / (mill ? 2 : 1)) J.st = 'carry'; }
-  else if (go(a, inRoom(r, a), v * 0.8, dt)) { r.got++; J.has = false; a.job = null; say(s, 'press', '', middle(r).x, middle(r).y); if (r.got >= area(r).cost) { r.done = true; s.stats.rooms = (s.stats.rooms || 0) + 1; say(s, 'built', r.k, middle(r).x, middle(r).y); } }
+  else if (go(a, inRoom(r, a), v * 0.8, dt)) { r.got = Math.min(area(r).cost, r.got + per); J.has = false; a.job = null; say(s, 'press', '', middle(r).x, middle(r).y); if (r.got >= area(r).cost) { r.done = true; s.stats.rooms = (s.stats.rooms || 0) + 1; say(s, 'built', r.k, middle(r).x, middle(r).y); } }
   return true;
 }
 
@@ -144,6 +149,6 @@ function tickNeedle(s, dt, say, kill) {
   // Whatever's along it is hit. A chamber tears the first time and comes down the second.
   const hit = new Set(), near = (a) => { for (let u = 0.08; u <= 1; u += 0.05) { const p = seg(q, u); if (Math.hypot(a.x - p.x, a.y - p.y) < 0.75) return true; } return false; };
   for (let u = 0.05; u <= 1; u += 0.04) { const p = seg(q, u), r = roomAt(n, p.x, p.y); if (r) hit.add(r); }
-  for (const r of hit) { if (r.torn || !r.done) fall(s, r, say); else { r.torn = true; r.done = false; r.got = Math.ceil(area(r).cost / 2); say(s, 'torn', ROOMS[r.k].name, middle(r).x, middle(r).y); if (r.k === 'nursery' && !(n.move && done(n, 'bolt').length) && s.eggs.length) { s.eggs.pop(); say(s, 'eggsLost'); } } }
+  for (const r of hit) { if (r.torn || !r.done) fall(s, r, say); else { r.torn = true; r.done = false; r.got = Math.ceil(area(r).cost / 2); say(s, 'torn', ROOMS[r.k].name, middle(r).x, middle(r).y); if (r.k === 'nursery' && !(n.move && (done(n, 'bolt').length || has(s, 'carry'))) && s.eggs.length) { s.eggs.pop(); say(s, 'eggsLost'); } } }
   for (const a of s.ants) if (a.state === 'home' && a.n && near(a.n)) { if (a.kind === 'queen' && !s.tut.needled) { s.tut.needled = true; n.move = true; say(s, 'queenRuns'); } else kill(s, a, 'needled'); }
 }
